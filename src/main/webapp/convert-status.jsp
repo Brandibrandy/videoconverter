@@ -1,16 +1,11 @@
 <!DOCTYPE html>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%
     Boolean uploadSuccess = (Boolean) session.getAttribute("uploadSuccess");
     if (uploadSuccess == null || !uploadSuccess) {
         response.sendRedirect(request.getContextPath() + "/");
         return;
     }
-    
-    // Auto-submit conversion form
-    String targetFormat = (String) session.getAttribute("targetFormat");
-    String originalFormat = (String) session.getAttribute("originalFormat");
 %>
 <html lang="en">
 <head>
@@ -59,6 +54,12 @@
         .status-icon {
             font-size: 5rem;
             margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
         }
         
         h2 {
@@ -106,7 +107,7 @@
         }
         
         .file-details p {
-            margin: 5px 0;
+            margin: 8px 0;
             color: #666;
         }
         
@@ -141,11 +142,6 @@
             display: none;
         }
         
-        .error {
-            background: #fee;
-            color: #c33;
-        }
-        
         @media (max-width: 768px) {
             .conversion-card {
                 padding: 30px 20px;
@@ -164,7 +160,16 @@
             <div class="file-details">
                 <p><strong>Original File:</strong> ${sessionScope.inputFileName}</p>
                 <p><strong>From:</strong> ${sessionScope.originalFormat} → <strong>To:</strong> ${sessionScope.targetFormat}</p>
-                <p><strong>File Size:</strong> <%= String.format("%.2f", ((Long)session.getAttribute("fileSize")) / (1024.0 * 1024)) %> MB</p>
+                <p><strong>File Size:</strong> 
+                    <% 
+                        Long fileSize = (Long) session.getAttribute("fileSize");
+                        if (fileSize != null) {
+                            out.print(String.format("%.2f", fileSize / (1024.0 * 1024)) + " MB");
+                        } else {
+                            out.print("Unknown");
+                        }
+                    %>
+                </p>
             </div>
             
             <div class="progress-container">
@@ -179,19 +184,15 @@
                 ⏳ Please wait while we convert your video. This may take a few minutes depending on file size.
             </div>
             
-            <form id="conversionForm" action="${pageContext.request.contextPath}/convert" method="post" class="hidden-form">
-                <!-- Auto-submitted -->
-            </form>
+            <form id="conversionForm" action="${pageContext.request.contextPath}/convert" method="post" class="hidden-form"></form>
         </div>
     </div>
     
     <jsp:include page="footer.jsp" />
     
     <script>
-        // Auto-submit conversion form
         document.getElementById('conversionForm').submit();
         
-        // Poll for progress
         let progress = 0;
         const progressFill = document.getElementById('progressFill');
         const progressText = document.getElementById('progressText');
@@ -208,19 +209,16 @@
                     }
                 })
                 .catch(err => {
-                    // Ignore errors, just continue polling
+                    console.log('Progress check:', err);
                 });
         }
         
-        // Poll every 2 seconds
         const interval = setInterval(updateProgress, 2000);
         
-        // Stop polling after 10 minutes (max conversion time)
         setTimeout(() => {
             clearInterval(interval);
         }, 600000);
         
-        // Handle page unload
         window.addEventListener('beforeunload', function(e) {
             e.preventDefault();
             e.returnValue = 'Conversion in progress. Are you sure you want to leave?';

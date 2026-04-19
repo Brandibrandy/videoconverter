@@ -93,7 +93,7 @@
     <div class="container">
         <div class="privacy-card">
             <h1>Privacy Policy</h1>
-            <div class="last-updated">Last Updated: January 1, 2024</div>
+            <div class="last-updated">Last Updated: January 1, 2025</div>
             
             <div class="section">
                 <h2>1. Information We Collect</h2>
@@ -138,17 +138,7 @@
             </div>
             
             <div class="section">
-                <h2>6. Children's Privacy</h2>
-                <p>Our service is available to all users, but we do not knowingly collect any information from children under 13. Parents should supervise children's internet usage.</p>
-            </div>
-            
-            <div class="section">
-                <h2>7. Changes to This Policy</h2>
-                <p>We may update this privacy policy from time to time. Any changes will be posted on this page with an updated revision date.</p>
-            </div>
-            
-            <div class="section">
-                <h2>8. Contact Us</h2>
+                <h2>6. Contact Us</h2>
                 <p>If you have any questions about this privacy policy, please contact us at <a href="mailto:privacy@videoconverter.com">privacy@videoconverter.com</a></p>
             </div>
         </div>

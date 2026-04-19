@@ -93,7 +93,7 @@
     <div class="container">
         <div class="terms-card">
             <h1>Terms of Service</h1>
-            <div class="effective-date">Effective Date: January 1, 2024</div>
+            <div class="effective-date">Effective Date: January 1, 2025</div>
             
             <div class="section">
                 <h2>1. Acceptance of Terms</h2>
@@ -118,43 +118,17 @@
             </div>
             
             <div class="section">
-                <h2>4. Copyright and Intellectual Property</h2>
-                <p>You retain all ownership rights to your original videos. We claim no intellectual property rights over your content. However, you must have proper authorization to convert and use any video you upload. We reserve the right to refuse service to anyone violating copyright laws.</p>
-            </div>
-            
-            <div class="section">
-                <h2>5. File Storage and Deletion</h2>
-                <p>Uploaded files are temporarily stored for processing and automatically deleted within 1 hour. We are not responsible for any data loss. Do not upload files that you cannot afford to lose.</p>
-            </div>
-            
-            <div class="section">
-                <h2>6. Service Limitations</h2>
-                <p>We reserve the right to:</p>
-                <ul>
-                    <li>Limit file sizes and conversion times</li>
-                    <li>Modify or discontinue features</li>
-                    <li>Restrict access to the Service</li>
-                    <li>Remove content that violates these terms</li>
-                </ul>
-            </div>
-            
-            <div class="section">
-                <h2>7. Disclaimer of Warranties</h2>
+                <h2>4. Disclaimer of Warranties</h2>
                 <p>The Service is provided "as is" without warranties of any kind. We do not guarantee that conversions will be error-free, that files will not be corrupted, or that the Service will be uninterrupted.</p>
             </div>
             
             <div class="section">
-                <h2>8. Limitation of Liability</h2>
+                <h2>5. Limitation of Liability</h2>
                 <p>To the maximum extent permitted by law, we shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of the Service.</p>
             </div>
             
             <div class="section">
-                <h2>9. Changes to Terms</h2>
-                <p>We may modify these terms at any time. Continued use of the Service after changes constitutes acceptance of the new terms.</p>
-            </div>
-            
-            <div class="section">
-                <h2>10. Contact Information</h2>
+                <h2>6. Contact Information</h2>
                 <p>For questions about these Terms of Service, please contact us at <a href="mailto:legal@videoconverter.com">legal@videoconverter.com</a></p>
             </div>
         </div>

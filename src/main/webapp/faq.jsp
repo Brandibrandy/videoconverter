@@ -167,31 +167,11 @@
             
             <div class="faq-item">
                 <div class="faq-question" onclick="toggleAnswer(this)">
-                    Why do I need FFmpeg installed?
-                    <span class="toggle-icon">+</span>
-                </div>
-                <div class="faq-answer">
-                    FFmpeg is the powerful open-source engine that handles all video conversions. For the web application to work, FFmpeg must be installed on the server. On your local machine, you don't need FFmpeg installed to use the website.
-                </div>
-            </div>
-            
-            <div class="faq-item">
-                <div class="faq-question" onclick="toggleAnswer(this)">
                     Can I convert copyrighted videos?
                     <span class="toggle-icon">+</span>
                 </div>
                 <div class="faq-answer">
                     You should only convert videos that you own or have permission to convert. We do not support or encourage copyright infringement. Users are responsible for complying with copyright laws.
-                </div>
-            </div>
-            
-            <div class="faq-item">
-                <div class="faq-question" onclick="toggleAnswer(this)">
-                    What happens if conversion fails?
-                    <span class="toggle-icon">+</span>
-                </div>
-                <div class="faq-answer">
-                    If conversion fails, you'll see an error message with possible solutions. Common issues include corrupted video files, unsupported codecs, or server load. Try a different format or upload a smaller file.
                 </div>
             </div>
         </div>

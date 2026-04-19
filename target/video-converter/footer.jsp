@@ -8,10 +8,10 @@
         <div>
             <h4 style="color: white; margin-bottom: 15px;">Quick Links</h4>
             <ul style="list-style: none;">
-                <li><a href="${pageContext.request.contextPath}/privacy.jsp" style="color: #cbd5e0; text-decoration: none; font-size: 0.9rem;">Privacy Policy</a></li>
-                <li><a href="${pageContext.request.contextPath}/terms.jsp" style="color: #cbd5e0; text-decoration: none; font-size: 0.9rem;">Terms of Service</a></li>
-                <li><a href="${pageContext.request.contextPath}/about.jsp" style="color: #cbd5e0; text-decoration: none; font-size: 0.9rem;">About Us</a></li>
-                <li><a href="${pageContext.request.contextPath}/contact.jsp" style="color: #cbd5e0; text-decoration: none; font-size: 0.9rem;">Support</a></li>
+                <li><a href="${pageContext.request.contextPath}/privacy" style="color: #cbd5e0; text-decoration: none; font-size: 0.9rem;">Privacy Policy</a></li>
+                <li><a href="${pageContext.request.contextPath}/terms" style="color: #cbd5e0; text-decoration: none; font-size: 0.9rem;">Terms of Service</a></li>
+                <li><a href="${pageContext.request.contextPath}/about" style="color: #cbd5e0; text-decoration: none; font-size: 0.9rem;">About Us</a></li>
+                <li><a href="${pageContext.request.contextPath}/contact" style="color: #cbd5e0; text-decoration: none; font-size: 0.9rem;">Support</a></li>
             </ul>
         </div>
         <div>
@@ -21,6 +21,6 @@
         </div>
     </div>
     <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #4a5568; font-size: 0.85rem;">
-        <p>&copy; 2024 Video Converter. All rights reserved. Powered by FFmpeg.</p>
+        <p>&copy; 2025 Video Converter. All rights reserved. Powered by FFmpeg.</p>
     </div>
 </footer>

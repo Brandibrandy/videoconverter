@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%
     // Clear any previous session attributes for fresh start
     session.removeAttribute("uploadSuccess");
@@ -388,7 +387,6 @@
         
         let selectedFile = null;
         
-        // Format descriptions
         const formatDescriptions = {
             'mp4': 'MPEG-4 - Best compatibility across all devices',
             'mov': 'QuickTime - Native Apple format',
@@ -439,15 +437,7 @@
         });
         
         function handleFileSelect(file) {
-            const validFormats = ['video/mp4', 'video/quicktime', 'video/x-msvideo', 
-                                  'video/x-matroska', 'video/webm', 'video/x-flv', 
-                                  'video/3gpp', 'video/mpeg'];
-            const maxSize = 500 * 1024 * 1024; // 500MB
-            
-            if (!validFormats.includes(file.type) && !file.name.match(/\.(mp4|mov|avi|mkv|webm|flv|3gp|mpg|mpeg)$/i)) {
-                showError('Unsupported file format. Please upload a valid video file.');
-                return;
-            }
+            const maxSize = 500 * 1024 * 1024;
             
             if (file.size > maxSize) {
                 showError('File too large. Maximum size is 500MB.');
@@ -497,11 +487,8 @@
                 return;
             }
             
-            // Show loading
             loading.classList.add('show');
             convertBtn.disabled = true;
-            
-            // The form will submit normally to UploadServlet
         });
     </script>
 </body>

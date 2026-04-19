@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%
     String conversionStatus = (String) session.getAttribute("conversionStatus");
     Boolean conversionNeeded = (Boolean) session.getAttribute("conversionNeeded");
@@ -203,13 +202,13 @@
             
             <div class="video-preview">
                 <video controls>
-                    <source src="${pageContext.request.contextPath}/download" type="<%= com.videoconverter.util.FileUtil.getMimeType((String)session.getAttribute("targetFormat")) %>">
+                    <source src="${pageContext.request.contextPath}/download">
                     Your browser does not support the video tag.
                 </video>
             </div>
             
             <div class="button-group">
-                <a href="${pageContext.request.contextPath}/download" class="btn btn-download" download>⬇️ Download Video</a>
+                <a href="${pageContext.request.contextPath}/download" class="btn btn-download">⬇️ Download Video</a>
                 <a href="${pageContext.request.contextPath}/" class="btn btn-new">🔄 Convert Another</a>
                 <button onclick="clearAndNew()" class="btn btn-clear">🗑️ Clear & Start Over</button>
             </div>
