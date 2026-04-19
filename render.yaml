@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: video-converter
+    runtime: image
+    repo: https://github.com/YOUR_USERNAME/video-converter
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: JAVA_OPTS
+        value: -Xms256m -Xmx512m -Dfile.encoding=UTF-8
+      - key: FFMPEG_PATH
+        value: /usr/bin/ffmpeg
+    buildFilter:
+      paths:
+      - Dockerfile
+      - src/**
+      - pom.xml
+    pullRequestPreviews:
+      enabled: false

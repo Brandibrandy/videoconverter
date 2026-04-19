@@ -28,19 +28,18 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* && \
     ffmpeg -version
 
-# Set environment variables
+# Set environment variables (reduced memory for free plan)
 ENV CATALINA_HOME=/usr/local/tomcat
-ENV JAVA_OPTS="-Xms512m -Xmx1024m -Dfile.encoding=UTF-8"
+ENV JAVA_OPTS="-Xms256m -Xmx512m -Dfile.encoding=UTF-8"
 ENV FFMPEG_PATH=/usr/bin/ffmpeg
 
-# Disable the shutdown port (prevents health check warnings)
+# Disable the shutdown port
 RUN sed -i 's/port="8005"/port="-1"/' ${CATALINA_HOME}/conf/server.xml
 
 # Remove default ROOT app
 RUN rm -rf ${CATALINA_HOME}/webapps/*
 
 # Create temporary directories for video processing
-# IMPORTANT: Create both /tmp and Tomcat temp directories
 RUN mkdir -p /tmp/video-converter && \
     chmod 777 /tmp/video-converter && \
     mkdir -p ${CATALINA_HOME}/temp/video-converter && \

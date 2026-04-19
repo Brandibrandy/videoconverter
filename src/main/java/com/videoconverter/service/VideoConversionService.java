@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 public class VideoConversionService {
     
-    private static final int CONVERSION_TIMEOUT_SECONDS = 120; // 2 minutes
+    private static final int CONVERSION_TIMEOUT_SECONDS = 60; // 1 minute for free plan
     
     public boolean convertVideo(String inputPath, String outputPath, String targetFormat, String sessionId) {
         
@@ -106,9 +106,11 @@ public class VideoConversionService {
         
         switch (formatLower) {
             case "mp4":
+                // Using ultrafast preset for speed on free plan
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "libx264", "-c:a", "aac",
+                    "-c:v", "libx264", "-preset", "ultrafast",
+                    "-c:a", "aac", "-b:a", "96k",
                     "-movflags", "+faststart",
                     "-y", outputPath
                 };
@@ -116,35 +118,39 @@ public class VideoConversionService {
             case "mov":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "libx264", "-c:a", "aac",
+                    "-c:v", "libx264", "-preset", "ultrafast",
+                    "-c:a", "aac", "-b:a", "96k",
                     "-y", outputPath
                 };
                 
             case "avi":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "libx264", "-c:a", "aac",
+                    "-c:v", "libx264", "-preset", "ultrafast",
+                    "-c:a", "aac", "-b:a", "96k",
                     "-y", outputPath
                 };
                 
             case "mkv":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "libx264", "-c:a", "aac",
+                    "-c:v", "libx264", "-preset", "ultrafast",
+                    "-c:a", "aac", "-b:a", "96k",
                     "-y", outputPath
                 };
                 
             case "webm":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "libvpx", "-c:a", "libvorbis",
+                    "-c:v", "libvpx", "-deadline", "realtime",
+                    "-c:a", "libvorbis", "-b:a", "96k",
                     "-y", outputPath
                 };
                 
             case "gif":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-vf", "fps=10,scale=320:-1:flags=lanczos",
+                    "-vf", "fps=8,scale=320:-1:flags=lanczos",
                     "-c:v", "gif",
                     "-y", outputPath
                 };
@@ -152,7 +158,7 @@ public class VideoConversionService {
             case "flv":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "flv", "-c:a", "mp3",
+                    "-c:v", "flv", "-c:a", "mp3", "-b:a", "96k",
                     "-y", outputPath
                 };
                 
@@ -160,7 +166,7 @@ public class VideoConversionService {
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "h263", "-c:a", "libvo_aacenc",
-                    "-ac", "1", "-b:v", "128k",
+                    "-ac", "1", "-b:v", "128k", "-b:a", "64k",
                     "-y", outputPath
                 };
                 
@@ -168,7 +174,7 @@ public class VideoConversionService {
             case "mpeg":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "mpeg2video", "-c:a", "mp2",
+                    "-c:v", "mpeg2video", "-c:a", "mp2", "-b:a", "96k",
                     "-y", outputPath
                 };
                 

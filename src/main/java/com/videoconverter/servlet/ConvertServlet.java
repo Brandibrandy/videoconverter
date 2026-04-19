@@ -66,41 +66,44 @@ public class ConvertServlet extends HttpServlet {
             return;
         }
         
-        // Perform conversion
-        try {
-            System.out.println("Starting conversion...");
-            session.setAttribute("conversionStatus", "processing");
-            session.setAttribute("conversionProgress", 10);
-            
-            boolean success = conversionService.convertVideo(
-                inputFile.getAbsolutePath(),
-                outputFile.getAbsolutePath(),
-                targetFormat,
-                session.getId()
-            );
-            
-            System.out.println("Conversion success: " + success);
-            
-            if (success && outputFile.exists() && outputFile.length() > 0) {
-                session.setAttribute("conversionStatus", "completed");
-                session.setAttribute("conversionProgress", 100);
-                session.setAttribute("convertedFile", outputFile);
-                session.setAttribute("convertedFileName", outputFile.getName());
-                session.setAttribute("convertedFileSize", outputFile.length());
+        // Start conversion in background thread to avoid timeout
+        final HttpSession finalSession = session;
+        Thread conversionThread = new Thread(() -> {
+            try {
+                System.out.println("Starting conversion in background thread...");
+                finalSession.setAttribute("conversionStatus", "processing");
+                finalSession.setAttribute("conversionProgress", 10);
                 
-                System.out.println("Conversion completed, redirecting to download.jsp");
-                response.sendRedirect(request.getContextPath() + "/download.jsp");
-            } else {
-                throw new Exception("Conversion failed - output file is empty or missing");
+                boolean success = conversionService.convertVideo(
+                    inputFile.getAbsolutePath(),
+                    outputFile.getAbsolutePath(),
+                    targetFormat,
+                    finalSession.getId()
+                );
+                
+                System.out.println("Background conversion success: " + success);
+                
+                if (success && outputFile.exists() && outputFile.length() > 0) {
+                    finalSession.setAttribute("conversionStatus", "completed");
+                    finalSession.setAttribute("conversionProgress", 100);
+                    finalSession.setAttribute("convertedFile", outputFile);
+                    finalSession.setAttribute("convertedFileName", outputFile.getName());
+                    finalSession.setAttribute("convertedFileSize", outputFile.length());
+                } else {
+                    finalSession.setAttribute("conversionStatus", "failed");
+                    finalSession.setAttribute("conversionError", "Conversion failed - output file is empty or missing");
+                }
+            } catch (Exception e) {
+                System.err.println("Background conversion error: " + e.getMessage());
+                e.printStackTrace();
+                finalSession.setAttribute("conversionStatus", "failed");
+                finalSession.setAttribute("conversionError", e.getMessage());
             }
-            
-        } catch (Exception e) {
-            System.err.println("Conversion error: " + e.getMessage());
-            e.printStackTrace();
-            session.setAttribute("conversionStatus", "failed");
-            session.setAttribute("conversionError", e.getMessage());
-            response.sendRedirect(request.getContextPath() + "/error.jsp");
-        }
+        });
+        conversionThread.start();
+        
+        // Immediately redirect to status page
+        response.sendRedirect(request.getContextPath() + "/convert-status.jsp");
     }
     
     @Override
