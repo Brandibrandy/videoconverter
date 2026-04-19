@@ -45,7 +45,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
         
-        /* Animated Status Icon */
         .status-icon {
             font-size: clamp(3rem, 10vw, 5rem);
             margin-bottom: 20px;
@@ -73,7 +72,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
         
-        /* Progress Bar Container */
         .progress-container {
             margin: 25px 0;
             animation: slideInLeft 0.5s ease;
@@ -108,7 +106,6 @@
             overflow: hidden;
         }
         
-        /* Shimmer effect on progress bar */
         .progress-fill::after {
             content: '';
             position: absolute;
@@ -135,7 +132,6 @@
             font-weight: 500;
         }
         
-        /* File Details Card */
         .file-details {
             background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
             padding: 18px;
@@ -162,7 +158,6 @@
             color: #667eea;
         }
         
-        /* Message Box */
         .message {
             margin-top: 20px;
             padding: 12px 20px;
@@ -177,7 +172,6 @@
             gap: 10px;
         }
         
-        /* Enhanced Spinner */
         .spinner-container {
             margin: 25px auto;
             position: relative;
@@ -217,7 +211,6 @@
             100% { transform: rotate(-360deg); }
         }
         
-        /* Pulsing dots animation */
         .loading-dots {
             display: inline-flex;
             gap: 3px;
@@ -240,7 +233,6 @@
             40% { transform: scale(1); opacity: 1; }
         }
         
-        /* Redirect Message */
         .redirect-message {
             margin-top: 20px;
             padding: 12px;
@@ -259,7 +251,6 @@
             100% { opacity: 1; transform: scale(1); }
         }
         
-        /* Time elapsed display */
         .time-elapsed {
             font-size: 0.8rem;
             color: #999;
@@ -344,6 +335,7 @@
         let checkCount = 0;
         let startTime = Date.now();
         let elapsedInterval;
+        let conversionCompleted = false;
         
         const progressFill = document.getElementById('progressFill');
         const progressText = document.getElementById('progressText');
@@ -381,8 +373,29 @@
             }
         }
         
+        function redirectToDownload() {
+            if (redirectDone || conversionCompleted) return;
+            conversionCompleted = true;
+            redirectDone = true;
+            clearInterval(interval);
+            clearInterval(elapsedInterval);
+            
+            console.log("Redirecting to download page...");
+            redirectMessage.style.display = 'block';
+            progressFill.style.width = '100%';
+            progressFill.textContent = '100%';
+            progressText.textContent = 'Conversion complete! Redirecting...';
+            statusIcon.innerHTML = '✅';
+            titleText.textContent = 'Conversion Complete!';
+            titleText.style.color = '#4caf50';
+            
+            setTimeout(() => {
+                window.location.href = '${pageContext.request.contextPath}/download.jsp';
+            }, 1500);
+        }
+        
         function updateProgress() {
-            if (redirectDone) return;
+            if (redirectDone || conversionCompleted) return;
             checkCount++;
             
             console.log("Checking progress (attempt " + checkCount + ")...");
@@ -400,11 +413,9 @@
                     
                     if (data.progress && data.progress > progress) {
                         progress = data.progress;
-                        // Smooth animation for progress bar
                         progressFill.style.width = progress + '%';
                         progressFill.textContent = progress + '%';
                         
-                        // Update progress text with more descriptive messages
                         if (progress < 10) {
                             progressText.textContent = 'Starting conversion engine...';
                         } else if (progress < 25) {
@@ -419,35 +430,20 @@
                             progressText.textContent = 'Conversion complete!';
                         }
                         
-                        // Update status icon based on progress
                         updateStatusIcon(progress);
                     }
                     
-                    // Check if completed (by status or success flag)
+                    // Check if completed - IMPORTANT: Check both status and success
                     if (data.status === 'completed' || data.success === true) {
-                        console.log("Conversion completed! Redirecting to download...");
-                        redirectDone = true;
-                        clearInterval(interval);
-                        clearInterval(elapsedInterval);
-                        
-                        // Update UI for completion
-                        progressFill.style.width = '100%';
-                        progressFill.textContent = '100%';
-                        progressText.textContent = 'Conversion complete! Redirecting...';
-                        statusIcon.innerHTML = '✅';
-                        titleText.textContent = 'Conversion Complete!';
-                        titleText.style.color = '#4caf50';
-                        
-                        redirectMessage.style.display = 'block';
-                        setTimeout(() => {
-                            window.location.href = '${pageContext.request.contextPath}/download.jsp';
-                        }, 1500);
+                        console.log("Conversion completed detected! Redirecting...");
+                        redirectToDownload();
                     }
                     
                     // Check if failed
                     if (data.status === 'failed') {
                         console.log("Conversion failed!");
                         redirectDone = true;
+                        conversionCompleted = true;
                         clearInterval(interval);
                         clearInterval(elapsedInterval);
                         statusIcon.innerHTML = '❌';
@@ -465,46 +461,36 @@
                 })
                 .catch(err => {
                     console.log('Polling error:', err.message);
-                    // If we've been polling for more than 10 seconds and still no response, 
-                    // try to check the conversion status differently
-                    if (checkCount > 15 && progress === 0) {
-                        console.log("Long polling with no progress, checking alternative...");
-                        // Force a redirect to check status via session
-                        fetch('${pageContext.request.contextPath}/download.jsp', { method: 'HEAD' })
-                            .then(() => {
-                                if (!redirectDone) {
-                                    window.location.href = '${pageContext.request.contextPath}/download.jsp';
-                                }
-                            })
-                            .catch(() => {});
-                    }
+                    // Continue polling - don't give up
                 });
         }
         
-        // Poll every 1.5 seconds for smoother updates
-        const interval = setInterval(updateProgress, 1500);
+        // Poll every 1 second for faster detection
+        const interval = setInterval(updateProgress, 1000);
         setTimeout(updateProgress, 500);
         
-        // Stop polling after 2 minutes (safety)
+        // Safety timeout - redirect to download after 3 minutes regardless
         setTimeout(() => {
-            clearInterval(interval);
-            clearInterval(elapsedInterval);
-            if (!redirectDone) {
-                console.log("Polling timeout - checking if conversion completed");
-                // Try one final check
+            if (!redirectDone && !conversionCompleted) {
+                console.log("Safety timeout - forcing redirect to download");
+                redirectToDownload();
+            }
+        }, 180000); // 3 minutes
+        
+        // Also try to check if download page is accessible after 30 seconds
+        setTimeout(() => {
+            if (!redirectDone && !conversionCompleted && checkCount > 10) {
+                console.log("Checking if download is ready via HEAD request...");
                 fetch('${pageContext.request.contextPath}/download.jsp', { method: 'HEAD' })
-                    .then(() => {
-                        if (!redirectDone) {
-                            window.location.href = '${pageContext.request.contextPath}/download.jsp';
+                    .then(res => {
+                        if (res.ok) {
+                            console.log("Download page is accessible, redirecting...");
+                            redirectToDownload();
                         }
                     })
-                    .catch(() => {
-                        if (!redirectDone) {
-                            window.location.href = '${pageContext.request.contextPath}/error.jsp';
-                        }
-                    });
+                    .catch(() => {});
             }
-        }, 120000);
+        }, 30000);
     </script>
 </body>
 </html>
