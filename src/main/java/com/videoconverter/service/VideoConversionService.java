@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 public class VideoConversionService {
     
-    private static final int CONVERSION_TIMEOUT_SECONDS = 60; // 1 minute for free plan
+    private static final int CONVERSION_TIMEOUT_SECONDS = 600; // 10 minutes for larger files
     
     public boolean convertVideo(String inputPath, String outputPath, String targetFormat, String sessionId) {
         
@@ -106,7 +106,7 @@ public class VideoConversionService {
         
         switch (formatLower) {
             case "mp4":
-                // Using ultrafast preset for speed on free plan
+                // Using ultrafast preset for speed
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "libx264", "-preset", "ultrafast",

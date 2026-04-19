@@ -1,24 +1,31 @@
 <!DOCTYPE html>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.io.File" %>
 <%
     String conversionStatus = (String) session.getAttribute("conversionStatus");
     File convertedFile = (File) session.getAttribute("convertedFile");
     
     System.out.println("=== download.jsp loaded ===");
     System.out.println("Conversion status: " + conversionStatus);
-    System.out.println("Converted file: " + convertedFile);
+    System.out.println("Converted file from session: " + convertedFile);
     
+    // If conversion status is not completed, try to get from map via a direct check
     if (conversionStatus == null || !"completed".equals(conversionStatus)) {
-        System.out.println("Redirecting to index - conversion not completed");
-        response.sendRedirect(request.getContextPath() + "/");
+        // Try to check if there's a completed conversion by calling the convert servlet
+        // This will force the session to be updated from the map
+        System.out.println("Conversion not completed in session, will try to redirect to status page");
+        response.sendRedirect(request.getContextPath() + "/convert-status.jsp");
         return;
     }
     
     if (convertedFile == null || !convertedFile.exists()) {
-        System.out.println("Converted file not found!");
+        System.out.println("Converted file not found in session!");
         response.sendRedirect(request.getContextPath() + "/error.jsp");
         return;
     }
+    
+    System.out.println("Download file exists: " + convertedFile.getAbsolutePath());
+    System.out.println("File size: " + convertedFile.length() + " bytes");
 %>
 <html lang="en">
 <head>

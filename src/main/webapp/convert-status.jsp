@@ -322,175 +322,167 @@
     <jsp:include page="footer.jsp" />
     
     <script>
-        console.log("=== convert-status.jsp loaded ===");
+    console.log("=== convert-status.jsp loaded ===");
+    
+    // Auto-submit the form to start conversion
+    setTimeout(() => {
+        console.log("Submitting conversion form...");
+        document.getElementById('conversionForm').submit();
+    }, 100);
+    
+    let progress = 0;
+    let redirectDone = false;
+    let checkCount = 0;
+    let startTime = Date.now();
+    let elapsedInterval;
+    let conversionCompleted = false;
+    
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const redirectMessage = document.getElementById('redirectMessage');
+    const statusIcon = document.getElementById('statusIcon');
+    const titleText = document.getElementById('titleText');
+    const timeElapsed = document.getElementById('timeElapsed');
+    const messageBox = document.getElementById('messageBox');
+    
+    // Update elapsed time
+    function updateElapsedTime() {
+        if (redirectDone) return;
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+        if (minutes > 0) {
+            timeElapsed.textContent = `Elapsed: ${minutes}m ${seconds}s`;
+        } else {
+            timeElapsed.textContent = `Elapsed: ${seconds}s`;
+        }
+    }
+    
+    elapsedInterval = setInterval(updateElapsedTime, 1000);
+    
+    function redirectToDownload() {
+        if (redirectDone || conversionCompleted) return;
+        conversionCompleted = true;
+        redirectDone = true;
+        clearInterval(interval);
+        clearInterval(elapsedInterval);
         
-        // Auto-submit the form to start conversion
+        console.log("Preparing to redirect to download page...");
+        redirectMessage.style.display = 'block';
+        progressFill.style.width = '100%';
+        progressFill.textContent = '100%';
+        progressText.textContent = 'Conversion complete! Redirecting...';
+        statusIcon.innerHTML = '✅';
+        titleText.textContent = 'Conversion Complete!';
+        titleText.style.color = '#4caf50';
+        
+        // Add a 1.5 second delay to ensure session is updated
         setTimeout(() => {
-            console.log("Submitting conversion form...");
-            document.getElementById('conversionForm').submit();
-        }, 100);
-        
-        let progress = 0;
-        let redirectDone = false;
-        let checkCount = 0;
-        let startTime = Date.now();
-        let elapsedInterval;
-        let conversionCompleted = false;
-        
-        const progressFill = document.getElementById('progressFill');
-        const progressText = document.getElementById('progressText');
-        const redirectMessage = document.getElementById('redirectMessage');
-        const statusIcon = document.getElementById('statusIcon');
-        const titleText = document.getElementById('titleText');
-        const timeElapsed = document.getElementById('timeElapsed');
-        const messageBox = document.getElementById('messageBox');
-        
-        // Update elapsed time
-        function updateElapsedTime() {
-            if (redirectDone) return;
-            const elapsed = Math.floor((Date.now() - startTime) / 1000);
-            timeElapsed.textContent = `Elapsed: ${elapsed}s`;
-        }
-        
-        elapsedInterval = setInterval(updateElapsedTime, 1000);
-        
-        // Change status icon based on progress
-        function updateStatusIcon(currentProgress) {
-            if (currentProgress >= 100) {
-                statusIcon.innerHTML = '✅';
-                statusIcon.style.animation = 'bounceIn 0.5s ease';
-                titleText.textContent = 'Conversion Complete!';
-                titleText.style.color = '#4caf50';
-            } else if (currentProgress >= 50) {
-                statusIcon.innerHTML = '⚡';
-                messageBox.innerHTML = '<span>⚡</span> Almost there! Finalizing your video<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>';
-            } else if (currentProgress >= 25) {
-                statusIcon.innerHTML = '🎬';
-                messageBox.innerHTML = '<span>🎬</span> Encoding video<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>';
-            } else if (currentProgress >= 10) {
-                statusIcon.innerHTML = '🔄';
-                messageBox.innerHTML = '<span>🔄</span> Processing your video<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>';
-            }
-        }
-        
-        function redirectToDownload() {
-            if (redirectDone || conversionCompleted) return;
-            conversionCompleted = true;
-            redirectDone = true;
-            clearInterval(interval);
-            clearInterval(elapsedInterval);
-            
-            console.log("Redirecting to download page...");
-            redirectMessage.style.display = 'block';
-            progressFill.style.width = '100%';
-            progressFill.textContent = '100%';
-            progressText.textContent = 'Conversion complete! Redirecting...';
+            console.log("Now redirecting to download.jsp");
+            window.location.href = '${pageContext.request.contextPath}/download.jsp';
+        }, 1500);
+    }
+    
+    // Change status icon based on progress
+    function updateStatusIcon(currentProgress) {
+        if (currentProgress >= 100) {
             statusIcon.innerHTML = '✅';
+            statusIcon.style.animation = 'bounceIn 0.5s ease';
             titleText.textContent = 'Conversion Complete!';
             titleText.style.color = '#4caf50';
-            
-            setTimeout(() => {
-                window.location.href = '${pageContext.request.contextPath}/download.jsp';
-            }, 1500);
+        } else if (currentProgress >= 50) {
+            statusIcon.innerHTML = '⚡';
+            messageBox.innerHTML = '<span>⚡</span> Almost there! Finalizing your video<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>';
+        } else if (currentProgress >= 25) {
+            statusIcon.innerHTML = '🎬';
+            messageBox.innerHTML = '<span>🎬</span> Encoding video<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>';
+        } else if (currentProgress >= 10) {
+            statusIcon.innerHTML = '🔄';
+            messageBox.innerHTML = '<span>🔄</span> Processing your video<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>';
         }
+    }
+    
+    function updateProgress() {
+        if (redirectDone || conversionCompleted) return;
+        checkCount++;
         
-        function updateProgress() {
-            if (redirectDone || conversionCompleted) return;
-            checkCount++;
-            
-            console.log("Checking progress (attempt " + checkCount + ")...");
-            
-            fetch('${pageContext.request.contextPath}/convert')
-                .then(res => {
-                    console.log("Response status:", res.status);
-                    if (!res.ok) {
-                        throw new Error('HTTP error ' + res.status);
-                    }
-                    return res.json();
-                })
-                .then(data => {
-                    console.log("Progress data:", data);
+        console.log("Checking progress (attempt " + checkCount + ")...");
+        
+        fetch('${pageContext.request.contextPath}/convert')
+            .then(res => {
+                console.log("Response status:", res.status);
+                if (!res.ok) {
+                    throw new Error('HTTP error ' + res.status);
+                }
+                return res.json();
+            })
+            .then(data => {
+                console.log("Progress data:", data);
+                
+                if (data.progress && data.progress > progress) {
+                    progress = data.progress;
+                    progressFill.style.width = progress + '%';
+                    progressFill.textContent = progress + '%';
                     
-                    if (data.progress && data.progress > progress) {
-                        progress = data.progress;
-                        progressFill.style.width = progress + '%';
-                        progressFill.textContent = progress + '%';
-                        
-                        if (progress < 10) {
-                            progressText.textContent = 'Starting conversion engine...';
-                        } else if (progress < 25) {
-                            progressText.textContent = 'Analyzing video file...';
-                        } else if (progress < 50) {
-                            progressText.textContent = 'Converting video format...';
-                        } else if (progress < 75) {
-                            progressText.textContent = 'Optimizing output quality...';
-                        } else if (progress < 100) {
-                            progressText.textContent = 'Finalizing conversion...';
-                        } else {
-                            progressText.textContent = 'Conversion complete!';
-                        }
-                        
-                        updateStatusIcon(progress);
+                    if (progress < 10) {
+                        progressText.textContent = 'Starting conversion engine...';
+                    } else if (progress < 25) {
+                        progressText.textContent = 'Analyzing video file...';
+                    } else if (progress < 50) {
+                        progressText.textContent = 'Converting video format...';
+                    } else if (progress < 75) {
+                        progressText.textContent = 'Optimizing output quality...';
+                    } else if (progress < 100) {
+                        progressText.textContent = 'Finalizing conversion...';
+                    } else {
+                        progressText.textContent = 'Conversion complete!';
                     }
                     
-                    // Check if completed - IMPORTANT: Check both status and success
-                    if (data.status === 'completed' || data.success === true) {
-                        console.log("Conversion completed detected! Redirecting...");
-                        redirectToDownload();
-                    }
+                    updateStatusIcon(progress);
+                }
+                
+                // Check if completed - WAIT for both status and success
+                if (data.status === 'completed' && data.success === true) {
+                    console.log("Conversion completed detected! Waiting before redirect...");
+                    redirectToDownload();
+                }
+                
+                // Check if failed
+                if (data.status === 'failed') {
+                    console.log("Conversion failed!");
+                    redirectDone = true;
+                    conversionCompleted = true;
+                    clearInterval(interval);
+                    clearInterval(elapsedInterval);
+                    statusIcon.innerHTML = '❌';
+                    titleText.textContent = 'Conversion Failed';
+                    titleText.style.color = '#c33';
+                    progressText.textContent = 'Conversion failed. Redirecting...';
+                    messageBox.innerHTML = '<span>❌</span> Conversion failed. Please try again.';
+                    messageBox.style.background = '#fee';
+                    messageBox.style.color = '#c33';
                     
-                    // Check if failed
-                    if (data.status === 'failed') {
-                        console.log("Conversion failed!");
-                        redirectDone = true;
-                        conversionCompleted = true;
-                        clearInterval(interval);
-                        clearInterval(elapsedInterval);
-                        statusIcon.innerHTML = '❌';
-                        titleText.textContent = 'Conversion Failed';
-                        titleText.style.color = '#c33';
-                        progressText.textContent = 'Conversion failed. Redirecting...';
-                        messageBox.innerHTML = '<span>❌</span> Conversion failed. Please try again.';
-                        messageBox.style.background = '#fee';
-                        messageBox.style.color = '#c33';
-                        
-                        setTimeout(() => {
-                            window.location.href = '${pageContext.request.contextPath}/error.jsp';
-                        }, 2000);
-                    }
-                })
-                .catch(err => {
-                    console.log('Polling error:', err.message);
-                    // Continue polling - don't give up
-                });
+                    setTimeout(() => {
+                        window.location.href = '${pageContext.request.contextPath}/error.jsp';
+                    }, 2000);
+                }
+            })
+            .catch(err => {
+                console.log('Polling error:', err.message);
+            });
+    }
+    
+    // Poll every 1 second for faster detection
+    const interval = setInterval(updateProgress, 1000);
+    setTimeout(updateProgress, 500);
+    
+    // Safety timeout - redirect to download after 10 MINUTES (600 seconds)
+    setTimeout(() => {
+        if (!redirectDone && !conversionCompleted) {
+            console.log("Safety timeout (10 minutes) - forcing redirect to download");
+            redirectToDownload();
         }
-        
-        // Poll every 1 second for faster detection
-        const interval = setInterval(updateProgress, 1000);
-        setTimeout(updateProgress, 500);
-        
-        // Safety timeout - redirect to download after 3 minutes regardless
-        setTimeout(() => {
-            if (!redirectDone && !conversionCompleted) {
-                console.log("Safety timeout - forcing redirect to download");
-                redirectToDownload();
-            }
-        }, 180000); // 3 minutes
-        
-        // Also try to check if download page is accessible after 30 seconds
-        setTimeout(() => {
-            if (!redirectDone && !conversionCompleted && checkCount > 10) {
-                console.log("Checking if download is ready via HEAD request...");
-                fetch('${pageContext.request.contextPath}/download.jsp', { method: 'HEAD' })
-                    .then(res => {
-                        if (res.ok) {
-                            console.log("Download page is accessible, redirecting...");
-                            redirectToDownload();
-                        }
-                    })
-                    .catch(() => {});
-            }
-        }, 30000);
-    </script>
+    }, 600000); // 10 minutes = 600,000 milliseconds
+</script>
 </body>
 </html>

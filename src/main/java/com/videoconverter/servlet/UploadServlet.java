@@ -66,6 +66,12 @@ public class UploadServlet extends HttpServlet {
                 return;
             }
             
+            // Validate target format
+            if (targetFormat == null || targetFormat.isEmpty()) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST, "No target format selected");
+                return;
+            }
+            
             // Validate file type
             String fileName = new File(uploadedFile.getName()).getName();
             String originalFormat = FileUtil.getFileExtension(fileName).toLowerCase();
@@ -73,6 +79,12 @@ public class UploadServlet extends HttpServlet {
             if (!FFmpegUtil.isSupportedInputFormat(originalFormat)) {
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST, 
                     "Unsupported file format: " + originalFormat);
+                return;
+            }
+            
+            if (!FFmpegUtil.isSupportedOutputFormat(targetFormat)) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST, 
+                    "Unsupported output format: " + targetFormat);
                 return;
             }
             
@@ -98,6 +110,8 @@ public class UploadServlet extends HttpServlet {
             uploadedFile.write(inputFile);
             System.out.println("File uploaded successfully to: " + inputFile.getAbsolutePath());
             System.out.println("Output will be saved to: " + outputFile.getAbsolutePath());
+            System.out.println("File size: " + uploadedFile.getSize() + " bytes");
+            System.out.println("Target format: " + targetFormat);
             
             // Store file info in session
             session.setAttribute("inputFile", inputFile);
