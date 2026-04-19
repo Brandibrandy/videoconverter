@@ -1,7 +1,5 @@
 package com.videoconverter.service;
 
-import com.videoconverter.util.FFmpegUtil;
-
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
@@ -9,16 +7,25 @@ import java.util.concurrent.TimeUnit;
 
 public class VideoConversionService {
     
-    private static final int CONVERSION_TIMEOUT_SECONDS = 300; // 5 minutes
+    private static final int CONVERSION_TIMEOUT_SECONDS = 120; // 2 minutes (reduced from 5)
     
     public boolean convertVideo(String inputPath, String outputPath, String targetFormat, String sessionId) {
+        
+        System.out.println("=== VideoConversionService.convertVideo STARTED ===");
+        System.out.println("Input: " + inputPath);
+        System.out.println("Output: " + outputPath);
+        System.out.println("Target format: " + targetFormat);
         
         // Build FFmpeg command based on target format
         String[] command = buildFFmpegCommand(inputPath, outputPath, targetFormat);
         
         if (command == null) {
+            System.err.println("Failed to build FFmpeg command for format: " + targetFormat);
             return false;
         }
+        
+        // Print command for debugging
+        System.out.println("FFmpeg command: " + String.join(" ", command));
         
         ProcessBuilder processBuilder = new ProcessBuilder(command);
         processBuilder.redirectErrorStream(true);
@@ -26,25 +33,50 @@ public class VideoConversionService {
         try {
             Process process = processBuilder.start();
             
-            // Monitor progress in separate thread
-            ProgressMonitor monitor = new ProgressMonitor(process, sessionId);
-            Thread monitorThread = new Thread(monitor);
-            monitorThread.start();
+            // Read FFmpeg output for debugging
+            StringBuilder ffmpegOutput = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    ffmpegOutput.append(line).append("\n");
+                    // Log progress lines
+                    if (line.contains("time=") || line.contains("frame=")) {
+                        System.out.println("FFmpeg [" + sessionId + "]: " + line);
+                    }
+                }
+            }
             
             boolean finished = process.waitFor(CONVERSION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            int exitCode = process.exitValue();
+            
+            System.out.println("FFmpeg exit code: " + exitCode);
+            System.out.println("FFmpeg finished in time: " + finished);
             
             if (!finished) {
                 process.destroyForcibly();
+                System.err.println("FFmpeg timed out after " + CONVERSION_TIMEOUT_SECONDS + " seconds");
                 return false;
             }
             
-            int exitCode = process.exitValue();
-            
             // Check if output file exists and has content
             File outputFile = new File(outputPath);
-            return exitCode == 0 && outputFile.exists() && outputFile.length() > 0;
+            boolean fileExists = outputFile.exists();
+            long fileSize = fileExists ? outputFile.length() : 0;
+            
+            System.out.println("Output file exists: " + fileExists);
+            System.out.println("Output file size: " + fileSize + " bytes");
+            
+            boolean success = exitCode == 0 && fileExists && fileSize > 0;
+            System.out.println("Conversion success: " + success);
+            
+            if (!success && exitCode != 0) {
+                System.err.println("FFmpeg error output: " + ffmpegOutput.toString());
+            }
+            
+            return success;
             
         } catch (Exception e) {
+            System.err.println("FFmpeg exception: " + e.getMessage());
             e.printStackTrace();
             return false;
         }
@@ -73,7 +105,7 @@ public class VideoConversionService {
             case "avi":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "mpeg4", "-c:a", "mp3",
+                    "-c:v", "libx264", "-c:a", "aac",
                     "-y", outputPath
                 };
                 
@@ -124,51 +156,6 @@ public class VideoConversionService {
                 
             default:
                 return null;
-        }
-    }
-    
-    // Inner class for progress monitoring
-    private static class ProgressMonitor implements Runnable {
-        private final Process process;
-        private final String sessionId;
-        
-        public ProgressMonitor(Process process, String sessionId) {
-            this.process = process;
-            this.sessionId = sessionId;
-        }
-        
-        @Override
-        public void run() {
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()))) {
-                
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    // Parse FFmpeg progress (look for time= or out_time_ms)
-                    if (line.contains("time=") && !line.contains("N/A")) {
-                        String timeStr = extractTimeFromLine(line);
-                        if (timeStr != null) {
-                            // Store progress in session (would need session access)
-                            // For simplicity, we just log it
-                            System.out.println("Conversion progress [" + sessionId + "]: " + timeStr);
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                // Ignore errors in progress monitoring
-            }
-        }
-        
-        private String extractTimeFromLine(String line) {
-            int timeIndex = line.indexOf("time=");
-            if (timeIndex != -1) {
-                int endIndex = line.indexOf(" ", timeIndex);
-                if (endIndex == -1) {
-                    endIndex = line.length();
-                }
-                return line.substring(timeIndex + 5, endIndex).trim();
-            }
-            return null;
         }
     }
 }
