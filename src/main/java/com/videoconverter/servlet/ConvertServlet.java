@@ -94,15 +94,18 @@ public class ConvertServlet extends HttpServlet {
             throws ServletException, IOException {
         
         HttpSession session = request.getSession();
-        String progress = (String) session.getAttribute("conversionProgress");
+        Integer progress = (Integer) session.getAttribute("conversionProgress");
+        String status = (String) session.getAttribute("conversionStatus");
+        
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        PrintWriter out = response.getWriter();
         
         if (progress != null) {
-            response.setContentType("application/json");
-            PrintWriter out = response.getWriter();
-            out.print("{\"progress\": " + progress + "}");
-            out.flush();
+            out.print("{\"progress\": " + progress + ", \"status\": \"" + (status != null ? status : "processing") + "\"}");
         } else {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND, "No conversion in progress");
+            out.print("{\"progress\": 0, \"status\": \"pending\"}");
         }
+        out.flush();
     }
 }

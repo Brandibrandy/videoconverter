@@ -191,38 +191,60 @@
     <jsp:include page="footer.jsp" />
     
     <script>
-        document.getElementById('conversionForm').submit();
-        
-        let progress = 0;
-        const progressFill = document.getElementById('progressFill');
-        const progressText = document.getElementById('progressText');
-        
-        function updateProgress() {
-            fetch('${pageContext.request.contextPath}/convert')
-                .then(response => response.json())
-                .then(data => {
-                    if (data.progress && data.progress > progress) {
-                        progress = data.progress;
-                        progressFill.style.width = progress + '%';
-                        progressFill.textContent = progress + '%';
-                        progressText.textContent = 'Conversion in progress... ' + progress + '%';
-                    }
-                })
-                .catch(err => {
-                    console.log('Progress check:', err);
-                });
-        }
-        
-        const interval = setInterval(updateProgress, 2000);
-        
-        setTimeout(() => {
-            clearInterval(interval);
-        }, 600000);
-        
-        window.addEventListener('beforeunload', function(e) {
-            e.preventDefault();
-            e.returnValue = 'Conversion in progress. Are you sure you want to leave?';
-        });
-    </script>
+    // Auto-submit the conversion form
+    document.getElementById('conversionForm').submit();
+    
+    let progress = 0;
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    
+    function updateProgress() {
+        fetch('${pageContext.request.contextPath}/convert')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Progress data:', data);
+                if (data.progress && data.progress > progress) {
+                    progress = data.progress;
+                    progressFill.style.width = progress + '%';
+                    progressFill.textContent = progress + '%';
+                    progressText.textContent = 'Conversion in progress... ' + progress + '%';
+                }
+                
+                // If completed, redirect to download
+                if (data.status === 'completed') {
+                    clearInterval(interval);
+                    window.location.href = '${pageContext.request.contextPath}/download.jsp';
+                }
+                
+                // If failed, redirect to error
+                if (data.status === 'failed') {
+                    clearInterval(interval);
+                    window.location.href = '${pageContext.request.contextPath}/error.jsp';
+                }
+            })
+            .catch(err => {
+                console.log('Progress check error:', err);
+                // Don't clear interval, just continue polling
+            });
+    }
+    
+    // Poll every 3 seconds
+    const interval = setInterval(updateProgress, 3000);
+    
+    // Stop polling after 10 minutes (max conversion time)
+    setTimeout(() => {
+        clearInterval(interval);
+    }, 600000);
+    
+    window.addEventListener('beforeunload', function(e) {
+        e.preventDefault();
+        e.returnValue = 'Conversion in progress. Are you sure you want to leave?';
+    });
+</script>
 </body>
 </html>
