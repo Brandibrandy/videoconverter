@@ -1,7 +1,6 @@
 package com.videoconverter.servlet;
 
 import com.videoconverter.service.VideoConversionService;
-import com.videoconverter.util.FFmpegUtil;
 import com.videoconverter.util.FileUtil;
 
 import javax.servlet.ServletException;
@@ -29,6 +28,8 @@ public class ConvertServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
+        System.out.println("=== ConvertServlet doPost STARTED ===");
+        
         HttpSession session = request.getSession();
         
         // Get file paths from session
@@ -37,30 +38,39 @@ public class ConvertServlet extends HttpServlet {
         String targetFormat = (String) session.getAttribute("targetFormat");
         String originalFormat = (String) session.getAttribute("originalFormat");
         
+        System.out.println("Input file: " + inputFile);
+        System.out.println("Output file: " + outputFile);
+        System.out.println("Target format: " + targetFormat);
+        System.out.println("Original format: " + originalFormat);
+        
         if (inputFile == null || !inputFile.exists()) {
+            System.err.println("Input file not found: " + inputFile);
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Input file not found");
             return;
         }
         
         if (targetFormat == null) {
+            System.err.println("Target format not specified");
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Target format not specified");
             return;
         }
         
         // Check if conversion is needed
-        if (originalFormat.equalsIgnoreCase(targetFormat)) {
+        if (originalFormat != null && originalFormat.equalsIgnoreCase(targetFormat)) {
+            System.out.println("Same format, no conversion needed");
             session.setAttribute("conversionNeeded", false);
             session.setAttribute("convertedFile", inputFile);
-            session.setAttribute("convertedFileName", 
-                FileUtil.getBaseName((String) session.getAttribute("inputFileName")) + "." + targetFormat);
+            session.setAttribute("conversionStatus", "completed");
+            session.setAttribute("conversionProgress", 100);
             response.sendRedirect(request.getContextPath() + "/download.jsp");
             return;
         }
         
         // Perform conversion
         try {
+            System.out.println("Starting conversion...");
             session.setAttribute("conversionStatus", "processing");
-            session.setAttribute("conversionProgress", 0);
+            session.setAttribute("conversionProgress", 10);
             
             boolean success = conversionService.convertVideo(
                 inputFile.getAbsolutePath(),
@@ -69,6 +79,8 @@ public class ConvertServlet extends HttpServlet {
                 session.getId()
             );
             
+            System.out.println("Conversion success: " + success);
+            
             if (success && outputFile.exists() && outputFile.length() > 0) {
                 session.setAttribute("conversionStatus", "completed");
                 session.setAttribute("conversionProgress", 100);
@@ -76,12 +88,14 @@ public class ConvertServlet extends HttpServlet {
                 session.setAttribute("convertedFileName", outputFile.getName());
                 session.setAttribute("convertedFileSize", outputFile.length());
                 
+                System.out.println("Conversion completed, redirecting to download.jsp");
                 response.sendRedirect(request.getContextPath() + "/download.jsp");
             } else {
                 throw new Exception("Conversion failed - output file is empty or missing");
             }
             
         } catch (Exception e) {
+            System.err.println("Conversion error: " + e.getMessage());
             e.printStackTrace();
             session.setAttribute("conversionStatus", "failed");
             session.setAttribute("conversionError", e.getMessage());
@@ -97,15 +111,17 @@ public class ConvertServlet extends HttpServlet {
         Integer progress = (Integer) session.getAttribute("conversionProgress");
         String status = (String) session.getAttribute("conversionStatus");
         
+        if (progress == null) progress = 0;
+        if (status == null) status = "pending";
+        
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
         
-        if (progress != null) {
-            out.print("{\"progress\": " + progress + ", \"status\": \"" + (status != null ? status : "processing") + "\"}");
-        } else {
-            out.print("{\"progress\": 0, \"status\": \"pending\"}");
-        }
+        String json = String.format("{\"progress\": %d, \"status\": \"%s\"}", progress, status);
+        out.print(json);
         out.flush();
+        
+        System.out.println("GET /convert - returning: " + json);
     }
 }

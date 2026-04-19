@@ -10,7 +10,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Converting Video - Video Converter</title>
     <style>
         * {
@@ -20,41 +20,35 @@
         }
         
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
         }
         
         .container {
-            max-width: 800px;
+            max-width: 600px;
             margin: 0 auto;
-            padding: 40px 20px;
+            padding: 20px;
         }
         
         .conversion-card {
             background: white;
             border-radius: 20px;
-            padding: 50px;
+            padding: clamp(25px, 6vw, 40px);
             text-align: center;
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
             animation: fadeIn 0.5s ease;
         }
         
         @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
         
         .status-icon {
-            font-size: 5rem;
+            font-size: clamp(3rem, 10vw, 5rem);
             margin-bottom: 20px;
-            animation: pulse 2s infinite;
+            animation: pulse 1.5s infinite;
         }
         
         @keyframes pulse {
@@ -65,19 +59,19 @@
         h2 {
             color: #667eea;
             margin-bottom: 20px;
+            font-size: clamp(1.3rem, 5vw, 1.8rem);
         }
         
         .progress-container {
-            margin: 30px 0;
+            margin: 25px 0;
         }
         
         .progress-bar {
             width: 100%;
-            height: 30px;
+            height: 25px;
             background: #f0f0f0;
-            border-radius: 15px;
+            border-radius: 12px;
             overflow: hidden;
-            margin-bottom: 10px;
         }
         
         .progress-fill {
@@ -90,25 +84,28 @@
             justify-content: center;
             color: white;
             font-weight: bold;
-            font-size: 0.85rem;
+            font-size: 0.75rem;
         }
         
         .progress-text {
             color: #666;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
+            margin-top: 8px;
         }
         
         .file-details {
             background: #f8f9ff;
-            padding: 20px;
-            border-radius: 10px;
+            padding: 15px;
+            border-radius: 12px;
             margin: 20px 0;
             text-align: left;
         }
         
         .file-details p {
-            margin: 8px 0;
+            margin: 6px 0;
             color: #666;
+            font-size: 0.85rem;
+            word-break: break-word;
         }
         
         .file-details strong {
@@ -117,18 +114,19 @@
         
         .message {
             margin-top: 20px;
-            padding: 15px;
+            padding: 12px;
             border-radius: 10px;
             background: #e8f0fe;
             color: #667eea;
+            font-size: 0.85rem;
         }
         
         .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #667eea;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
             border-radius: 50%;
-            width: 50px;
-            height: 50px;
+            width: 40px;
+            height: 40px;
             animation: spin 1s linear infinite;
             margin: 20px auto;
         }
@@ -142,10 +140,9 @@
             display: none;
         }
         
-        @media (max-width: 768px) {
-            .conversion-card {
-                padding: 30px 20px;
-            }
+        @media (max-width: 480px) {
+            .container { padding: 15px; }
+            .file-details p { font-size: 0.75rem; }
         }
     </style>
 </head>
@@ -158,16 +155,14 @@
             <h2>Converting Your Video</h2>
             
             <div class="file-details">
-                <p><strong>Original File:</strong> ${sessionScope.inputFileName}</p>
+                <p><strong>File:</strong> ${sessionScope.inputFileName}</p>
                 <p><strong>From:</strong> ${sessionScope.originalFormat} → <strong>To:</strong> ${sessionScope.targetFormat}</p>
-                <p><strong>File Size:</strong> 
+                <p><strong>Size:</strong> 
                     <% 
                         Long fileSize = (Long) session.getAttribute("fileSize");
                         if (fileSize != null) {
                             out.print(String.format("%.2f", fileSize / (1024.0 * 1024)) + " MB");
-                        } else {
-                            out.print("Unknown");
-                        }
+                        } else { out.print("Unknown"); }
                     %>
                 </p>
             </div>
@@ -181,7 +176,7 @@
             
             <div class="spinner"></div>
             <div class="message">
-                ⏳ Please wait while we convert your video. This may take a few minutes depending on file size.
+                ⏳ Please wait... This usually takes 30-60 seconds.
             </div>
             
             <form id="conversionForm" action="${pageContext.request.contextPath}/convert" method="post" class="hidden-form"></form>
@@ -191,60 +186,47 @@
     <jsp:include page="footer.jsp" />
     
     <script>
-    // Auto-submit the conversion form
-    document.getElementById('conversionForm').submit();
-    
-    let progress = 0;
-    const progressFill = document.getElementById('progressFill');
-    const progressText = document.getElementById('progressText');
-    
-    function updateProgress() {
-        fetch('${pageContext.request.contextPath}/convert')
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json();
-            })
-            .then(data => {
-                console.log('Progress data:', data);
-                if (data.progress && data.progress > progress) {
-                    progress = data.progress;
-                    progressFill.style.width = progress + '%';
-                    progressFill.textContent = progress + '%';
-                    progressText.textContent = 'Conversion in progress... ' + progress + '%';
-                }
-                
-                // If completed, redirect to download
-                if (data.status === 'completed') {
-                    clearInterval(interval);
-                    window.location.href = '${pageContext.request.contextPath}/download.jsp';
-                }
-                
-                // If failed, redirect to error
-                if (data.status === 'failed') {
-                    clearInterval(interval);
-                    window.location.href = '${pageContext.request.contextPath}/error.jsp';
-                }
-            })
-            .catch(err => {
-                console.log('Progress check error:', err);
-                // Don't clear interval, just continue polling
-            });
-    }
-    
-    // Poll every 3 seconds
-    const interval = setInterval(updateProgress, 3000);
-    
-    // Stop polling after 10 minutes (max conversion time)
-    setTimeout(() => {
-        clearInterval(interval);
-    }, 600000);
-    
-    window.addEventListener('beforeunload', function(e) {
-        e.preventDefault();
-        e.returnValue = 'Conversion in progress. Are you sure you want to leave?';
-    });
-</script>
+        // Auto-submit the form
+        setTimeout(() => {
+            document.getElementById('conversionForm').submit();
+        }, 100);
+        
+        let progress = 0;
+        let redirectDone = false;
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        
+        function updateProgress() {
+            if (redirectDone) return;
+            
+            fetch('${pageContext.request.contextPath}/convert')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.progress && data.progress > progress) {
+                        progress = data.progress;
+                        progressFill.style.width = progress + '%';
+                        progressFill.textContent = progress + '%';
+                        progressText.textContent = 'Converting... ' + progress + '%';
+                    }
+                    
+                    if (data.status === 'completed') {
+                        redirectDone = true;
+                        clearInterval(interval);
+                        window.location.href = '${pageContext.request.contextPath}/download.jsp';
+                    }
+                    
+                    if (data.status === 'failed') {
+                        redirectDone = true;
+                        clearInterval(interval);
+                        window.location.href = '${pageContext.request.contextPath}/error.jsp';
+                    }
+                })
+                .catch(err => console.log('Polling:', err));
+        }
+        
+        const interval = setInterval(updateProgress, 1500);
+        setTimeout(updateProgress, 500);
+        setTimeout(() => clearInterval(interval), 120000); // 2 min max
+    </script>
 </body>
 </html>

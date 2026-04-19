@@ -5,11 +5,12 @@
     session.removeAttribute("uploadSuccess");
     session.removeAttribute("conversionStatus");
     session.removeAttribute("conversionError");
+    session.removeAttribute("conversionProgress");
 %>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Video Converter - Convert Any Video Format</title>
     <style>
         * {
@@ -19,7 +20,7 @@
         }
         
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
             color: #333;
@@ -31,69 +32,54 @@
             padding: 20px;
         }
         
+        /* Header Styles */
         .header {
             text-align: center;
-            padding: 40px 20px;
+            padding: 30px 20px;
             color: white;
         }
         
         .header h1 {
-            font-size: 3rem;
+            font-size: clamp(1.8rem, 5vw, 3rem);
             margin-bottom: 10px;
-            animation: fadeInDown 0.8s ease;
+            animation: fadeInDown 0.6s ease;
         }
         
         .header p {
-            font-size: 1.2rem;
+            font-size: clamp(0.9rem, 4vw, 1.2rem);
             opacity: 0.9;
-            animation: fadeInUp 0.8s ease;
+            animation: fadeInUp 0.6s ease;
         }
         
         @keyframes fadeInDown {
-            from {
-                opacity: 0;
-                transform: translateY(-30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
         }
         
         @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
         }
         
+        /* Main Card */
         .main-card {
             background: white;
             border-radius: 20px;
-            padding: 40px;
+            padding: clamp(20px, 5vw, 40px);
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            animation: fadeIn 1s ease;
+            animation: fadeIn 0.6s ease;
         }
         
         @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: scale(0.95);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
         }
         
+        /* Upload Area */
         .upload-area {
             border: 3px dashed #667eea;
             border-radius: 15px;
-            padding: 60px 40px;
+            padding: clamp(40px, 8vw, 60px) clamp(20px, 5vw, 40px);
             text-align: center;
             cursor: pointer;
             transition: all 0.3s ease;
@@ -112,50 +98,98 @@
         }
         
         .upload-icon {
-            font-size: 4rem;
-            margin-bottom: 20px;
+            font-size: clamp(2.5rem, 8vw, 4rem);
+            margin-bottom: 15px;
         }
         
         .upload-area h3 {
             color: #667eea;
             margin-bottom: 10px;
+            font-size: clamp(1rem, 4vw, 1.3rem);
         }
         
         .upload-area p {
             color: #999;
-            font-size: 0.9rem;
+            font-size: clamp(0.75rem, 3vw, 0.9rem);
         }
         
         #fileInput {
             display: none;
         }
         
-        .file-info {
-            margin-top: 20px;
-            padding: 15px;
-            background: #e8f0fe;
+        /* File Info Card (replaces upload area after selection) */
+        .file-info-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            color: white;
+            animation: slideUp 0.5s ease;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .file-info-card .file-icon {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .file-info-card .file-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-align: center;
+            word-break: break-all;
+            margin-bottom: 15px;
+        }
+        
+        .file-details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .file-detail-item {
+            background: rgba(255,255,255,0.2);
             border-radius: 10px;
-            display: none;
+            padding: 10px;
+            text-align: center;
         }
         
-        .file-info.show {
-            display: block;
-            animation: slideIn 0.5s ease;
+        .file-detail-item .label {
+            font-size: 0.75rem;
+            opacity: 0.8;
         }
         
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        .file-detail-item .value {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 5px;
         }
         
+        .change-file-btn {
+            background: rgba(255,255,255,0.3);
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        
+        .change-file-btn:hover {
+            background: rgba(255,255,255,0.5);
+        }
+        
+        /* Format Section */
         .format-section {
-            margin-top: 30px;
+            margin-top: 25px;
         }
         
         .format-section label {
@@ -181,15 +215,16 @@
         }
         
         .format-info {
-            margin-top: 10px;
-            font-size: 0.85rem;
+            margin-top: 8px;
+            font-size: 0.8rem;
             color: #999;
         }
         
+        /* Convert Button */
         .convert-btn {
             width: 100%;
-            margin-top: 30px;
-            padding: 15px;
+            margin-top: 25px;
+            padding: 14px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
@@ -210,60 +245,91 @@
             cursor: not-allowed;
         }
         
+        /* Success Toast Message */
+        .toast-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 1000;
+            animation: slideInRight 0.3s ease, fadeOut 0.5s ease 2.5s forwards;
+            font-size: 0.9rem;
+        }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes fadeOut {
+            to { opacity: 0; visibility: hidden; }
+        }
+        
+        /* Supported Formats */
         .supported-formats {
-            margin-top: 30px;
+            margin-top: 25px;
             padding-top: 20px;
             border-top: 1px solid #e0e0e0;
         }
         
         .supported-formats h4 {
             color: #667eea;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
         }
         
         .format-badges {
             display: flex;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 8px;
         }
         
         .badge {
-            padding: 5px 12px;
+            padding: 4px 10px;
             background: #f0f0f0;
             border-radius: 20px;
-            font-size: 0.85rem;
+            font-size: 0.75rem;
             color: #666;
         }
         
-        .badge:hover {
-            background: #667eea;
-            color: white;
-            cursor: pointer;
-        }
-        
-        .loading {
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
             display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .loading-overlay.show {
+            display: flex;
+        }
+        
+        .loading-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
             text-align: center;
-            margin-top: 20px;
+            animation: pulse 1s infinite;
         }
         
-        .loading.show {
-            display: block;
-        }
-        
-        .spinner {
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #667eea;
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
             border-radius: 50%;
-            width: 40px;
-            height: 40px;
+            width: 50px;
+            height: 50px;
             animation: spin 1s linear infinite;
-            margin: 0 auto 10px;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            margin: 0 auto 15px;
         }
         
         .error-message {
@@ -277,27 +343,11 @@
         
         .error-message.show {
             display: block;
-            animation: shake 0.5s ease;
         }
         
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-10px); }
-            75% { transform: translateX(10px); }
-        }
-        
-        @media (max-width: 768px) {
-            .header h1 {
-                font-size: 2rem;
-            }
-            
-            .main-card {
-                padding: 20px;
-            }
-            
-            .upload-area {
-                padding: 40px 20px;
-            }
+        @media (max-width: 480px) {
+            .container { padding: 15px; }
+            .file-details-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -307,22 +357,36 @@
     <div class="container">
         <div class="header">
             <h1>🎥 Video Converter</h1>
-            <p>Convert any video format to any other format - Fast, Free, and Secure</p>
+            <p>Convert any video format - Fast, Free, and Secure</p>
         </div>
         
         <div class="main-card">
             <form id="uploadForm" action="${pageContext.request.contextPath}/upload" method="post" enctype="multipart/form-data">
-                <div class="upload-area" id="uploadArea">
+                <!-- Upload Area (hidden after file selection) -->
+                <div id="uploadArea" class="upload-area">
                     <div class="upload-icon">📁</div>
                     <h3>Click or Drag & Drop to Upload</h3>
-                    <p>Supported formats: MP4, MOV, AVI, MKV, WEBM, FLV, 3GP, MPG (Max 500MB)</p>
+                    <p>MP4, MOV, AVI, MKV, WEBM, FLV, 3GP, MPG (Max 500MB)</p>
                     <input type="file" name="videoFile" id="fileInput" accept="video/*">
                 </div>
                 
-                <div class="file-info" id="fileInfo">
-                    <strong>Selected file:</strong> <span id="fileName"></span><br>
-                    <strong>Size:</strong> <span id="fileSize"></span><br>
-                    <strong>Format:</strong> <span id="fileFormat"></span>
+                <!-- File Info Card (shown after selection) -->
+                <div id="fileInfoCard" style="display: none;">
+                    <div class="file-info-card">
+                        <div class="file-icon">🎬</div>
+                        <div class="file-name" id="displayFileName"></div>
+                        <div class="file-details-grid">
+                            <div class="file-detail-item">
+                                <div class="label">File Size</div>
+                                <div class="value" id="displayFileSize"></div>
+                            </div>
+                            <div class="file-detail-item">
+                                <div class="label">Format</div>
+                                <div class="value" id="displayFileFormat"></div>
+                            </div>
+                        </div>
+                        <button type="button" class="change-file-btn" onclick="resetFile()">📁 Change File</button>
+                    </div>
                 </div>
                 
                 <div class="format-section">
@@ -345,27 +409,24 @@
                 <button type="submit" class="convert-btn" id="convertBtn" disabled>Convert Video</button>
             </form>
             
-            <div class="loading" id="loading">
-                <div class="spinner"></div>
-                <p>Uploading and converting... Please wait</p>
+            <div class="supported-formats">
+                <h4>📋 Supported Formats</h4>
+                <div class="format-badges">
+                    <span class="badge">MP4</span> <span class="badge">MOV</span> <span class="badge">AVI</span>
+                    <span class="badge">MKV</span> <span class="badge">WEBM</span> <span class="badge">GIF</span>
+                    <span class="badge">FLV</span> <span class="badge">3GP</span> <span class="badge">MPG</span>
+                </div>
             </div>
             
             <div class="error-message" id="errorMessage"></div>
-            
-            <div class="supported-formats">
-                <h4>📋 Supported Conversions</h4>
-                <div class="format-badges">
-                    <span class="badge">MP4</span>
-                    <span class="badge">MOV</span>
-                    <span class="badge">AVI</span>
-                    <span class="badge">MKV</span>
-                    <span class="badge">WEBM</span>
-                    <span class="badge">GIF</span>
-                    <span class="badge">FLV</span>
-                    <span class="badge">3GP</span>
-                    <span class="badge">MPG</span>
-                </div>
-            </div>
+        </div>
+    </div>
+    
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p>Uploading your video...</p>
         </div>
     </div>
     
@@ -374,15 +435,15 @@
     <script>
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
-        const fileInfo = document.getElementById('fileInfo');
-        const fileName = document.getElementById('fileName');
-        const fileSize = document.getElementById('fileSize');
-        const fileFormat = document.getElementById('fileFormat');
+        const fileInfoCard = document.getElementById('fileInfoCard');
+        const displayFileName = document.getElementById('displayFileName');
+        const displayFileSize = document.getElementById('displayFileSize');
+        const displayFileFormat = document.getElementById('displayFileFormat');
         const convertBtn = document.getElementById('convertBtn');
         const targetFormat = document.getElementById('targetFormat');
         const formatInfo = document.getElementById('formatInfo');
         const form = document.getElementById('uploadForm');
-        const loading = document.getElementById('loading');
+        const loadingOverlay = document.getElementById('loadingOverlay');
         const errorMessage = document.getElementById('errorMessage');
         
         let selectedFile = null;
@@ -398,6 +459,14 @@
             '3gp': '3GPP - For mobile devices',
             'mpg': 'MPEG - Standard for video CDs'
         };
+        
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-message';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
         
         targetFormat.addEventListener('change', function() {
             const format = this.value;
@@ -425,15 +494,11 @@
             e.preventDefault();
             uploadArea.classList.remove('drag-over');
             const files = e.dataTransfer.files;
-            if (files.length > 0) {
-                handleFileSelect(files[0]);
-            }
+            if (files.length > 0) handleFileSelect(files[0]);
         });
         
         fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                handleFileSelect(e.target.files[0]);
-            }
+            if (e.target.files.length > 0) handleFileSelect(e.target.files[0]);
         });
         
         function handleFileSelect(file) {
@@ -445,12 +510,29 @@
             }
             
             selectedFile = file;
-            fileName.textContent = file.name;
-            fileSize.textContent = formatFileSize(file.size);
-            fileFormat.textContent = file.name.split('.').pop().toUpperCase();
-            fileInfo.classList.add('show');
+            
+            // Update display
+            displayFileName.textContent = file.name;
+            displayFileSize.textContent = formatFileSize(file.size);
+            displayFileFormat.textContent = file.name.split('.').pop().toUpperCase();
+            
+            // Hide upload area, show file card
+            uploadArea.style.display = 'none';
+            fileInfoCard.style.display = 'block';
+            
             hideError();
             checkFormValidity();
+            showToast('✓ Video loaded successfully!');
+        }
+        
+        function resetFile() {
+            selectedFile = null;
+            fileInput.value = '';
+            uploadArea.style.display = 'block';
+            fileInfoCard.style.display = 'none';
+            convertBtn.disabled = true;
+            targetFormat.value = '';
+            formatInfo.textContent = '';
         }
         
         function formatFileSize(bytes) {
@@ -461,19 +543,13 @@
         }
         
         function checkFormValidity() {
-            if (selectedFile && targetFormat.value) {
-                convertBtn.disabled = false;
-            } else {
-                convertBtn.disabled = true;
-            }
+            convertBtn.disabled = !(selectedFile && targetFormat.value);
         }
         
         function showError(message) {
             errorMessage.textContent = message;
             errorMessage.classList.add('show');
-            setTimeout(() => {
-                errorMessage.classList.remove('show');
-            }, 5000);
+            setTimeout(() => errorMessage.classList.remove('show'), 5000);
         }
         
         function hideError() {
@@ -486,9 +562,7 @@
                 showError('Please select a file and target format');
                 return;
             }
-            
-            loading.classList.add('show');
-            convertBtn.disabled = true;
+            loadingOverlay.classList.add('show');
         });
     </script>
 </body>
