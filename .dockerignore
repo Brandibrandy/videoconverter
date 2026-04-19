@@ -1,0 +1,41 @@
+# Build output
+target/
+*.war
+*.log
+
+# IDE files
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+.DS_Store
+
+# Git
+.git/
+.gitignore
+
+# Temp and runtime data
+uploads/
+converted/
+temp/
+logs/
+*.tmp
+*.temp
+
+# Documentation
+README.md
+LICENSE
+docs/
+
+# Test files
+src/test/
+
+# Docker files
+Dockerfile
+docker-compose.yml
+
+# Environment
+.env
+*.key
+*.pem

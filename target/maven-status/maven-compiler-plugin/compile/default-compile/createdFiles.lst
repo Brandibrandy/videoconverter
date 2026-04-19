@@ -1,0 +1,13 @@
+com\videoconverter\servlet\DownloadServlet.class
+com\videoconverter\util\FFmpegUtil.class
+com\videoconverter\util\JsonUtil.class
+com\videoconverter\model\VideoConversionRequest.class
+com\videoconverter\servlet\FormatServlet.class
+com\videoconverter\servlet\ConvertServlet.class
+com\videoconverter\servlet\ClearServlet.class
+com\videoconverter\service\FormatDetectorService.class
+com\videoconverter\model\SupportedFormat.class
+com\videoconverter\service\VideoConversionService.class
+com\videoconverter\service\VideoConversionService$ProgressMonitor.class
+com\videoconverter\util\FileUtil.class
+com\videoconverter\servlet\UploadServlet.class
