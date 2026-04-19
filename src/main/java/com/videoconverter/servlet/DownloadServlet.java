@@ -22,24 +22,30 @@ public class DownloadServlet extends HttpServlet {
         
         HttpSession session = request.getSession();
         File convertedFile = (File) session.getAttribute("convertedFile");
-        String convertedFileName = (String) session.getAttribute("convertedFileName");
+        String targetFormat = (String) session.getAttribute("targetFormat");
+        String originalFileName = (String) session.getAttribute("inputFileName");
+        
+        System.out.println("=== DownloadServlet doGet STARTED ===");
+        System.out.println("Converted file: " + convertedFile);
+        System.out.println("Target format: " + targetFormat);
         
         if (convertedFile == null || !convertedFile.exists()) {
+            System.err.println("Converted file not found!");
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "Converted file not found");
             return;
         }
         
-        // Get original file name without extension and add new extension
-        String originalFileName = (String) session.getAttribute("inputFileName");
-        String targetFormat = (String) session.getAttribute("targetFormat");
-        
+        // Create download filename
         String downloadFileName;
         if (originalFileName != null) {
             String baseName = FileUtil.getBaseName(originalFileName);
             downloadFileName = baseName + "_converted." + targetFormat;
         } else {
-            downloadFileName = convertedFileName;
+            downloadFileName = "converted_video." + targetFormat;
         }
+        
+        System.out.println("Download filename: " + downloadFileName);
+        System.out.println("File size: " + convertedFile.length() + " bytes");
         
         // Set response headers
         response.setContentType(FileUtil.getMimeType(targetFormat));
@@ -57,7 +63,10 @@ public class DownloadServlet extends HttpServlet {
             }
             responseOutputStream.flush();
             
+            System.out.println("File download completed successfully");
+            
         } catch (IOException e) {
+            System.err.println("Download error: " + e.getMessage());
             e.printStackTrace();
         }
     }

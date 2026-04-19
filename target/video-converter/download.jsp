@@ -2,10 +2,21 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%
     String conversionStatus = (String) session.getAttribute("conversionStatus");
-    Boolean conversionNeeded = (Boolean) session.getAttribute("conversionNeeded");
+    File convertedFile = (File) session.getAttribute("convertedFile");
     
-    if (conversionStatus == null && (conversionNeeded == null || !conversionNeeded)) {
+    System.out.println("=== download.jsp loaded ===");
+    System.out.println("Conversion status: " + conversionStatus);
+    System.out.println("Converted file: " + convertedFile);
+    
+    if (conversionStatus == null || !"completed".equals(conversionStatus)) {
+        System.out.println("Redirecting to index - conversion not completed");
         response.sendRedirect(request.getContextPath() + "/");
+        return;
+    }
+    
+    if (convertedFile == null || !convertedFile.exists()) {
+        System.out.println("Converted file not found!");
+        response.sendRedirect(request.getContextPath() + "/error.jsp");
         return;
     }
 %>
@@ -131,15 +142,6 @@
             transform: translateY(-2px);
         }
         
-        .btn-clear {
-            background: #fee;
-            color: #c33;
-        }
-        
-        .btn-clear:hover {
-            background: #fdd;
-        }
-        
         .video-preview {
             margin: 20px 0;
             border-radius: 10px;
@@ -193,6 +195,8 @@
                         Long convertedSize = (Long) session.getAttribute("convertedFileSize");
                         if (convertedSize != null) {
                             out.print(String.format("%.2f MB", convertedSize / (1024.0 * 1024)));
+                        } else if (convertedFile != null) {
+                            out.print(String.format("%.2f MB", convertedFile.length() / (1024.0 * 1024)));
                         } else {
                             out.print("Unknown");
                         }
@@ -202,7 +206,7 @@
             
             <div class="video-preview">
                 <video controls>
-                    <source src="${pageContext.request.contextPath}/download">
+                    <source src="${pageContext.request.contextPath}/download" type="video/mp4">
                     Your browser does not support the video tag.
                 </video>
             </div>
@@ -210,7 +214,6 @@
             <div class="button-group">
                 <a href="${pageContext.request.contextPath}/download" class="btn btn-download">⬇️ Download Video</a>
                 <a href="${pageContext.request.contextPath}/" class="btn btn-new">🔄 Convert Another</a>
-                <button onclick="clearAndNew()" class="btn btn-clear">🗑️ Clear & Start Over</button>
             </div>
             
             <div class="info-note">
@@ -220,17 +223,5 @@
     </div>
     
     <jsp:include page="footer.jsp" />
-    
-    <script>
-        function clearAndNew() {
-            if (confirm('This will clear your current conversion and start fresh. Continue?')) {
-                fetch('${pageContext.request.contextPath}/clear', {
-                    method: 'POST'
-                }).then(() => {
-                    window.location.href = '${pageContext.request.contextPath}/';
-                });
-            }
-        }
-    </script>
 </body>
 </html>

@@ -1,7 +1,6 @@
 package com.videoconverter.servlet;
 
 import com.videoconverter.service.VideoConversionService;
-import com.videoconverter.util.FileUtil;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -31,12 +30,14 @@ public class ConvertServlet extends HttpServlet {
         System.out.println("=== ConvertServlet doPost STARTED ===");
         
         HttpSession session = request.getSession();
+        String sessionId = session.getId();
         
         // Get file paths from session
         File inputFile = (File) session.getAttribute("inputFile");
         File outputFile = (File) session.getAttribute("outputFile");
         String targetFormat = (String) session.getAttribute("targetFormat");
         String originalFormat = (String) session.getAttribute("originalFormat");
+        String inputFileName = (String) session.getAttribute("inputFileName");
         
         System.out.println("Input file: " + inputFile);
         System.out.println("Output file: " + outputFile);
@@ -66,38 +67,53 @@ public class ConvertServlet extends HttpServlet {
             return;
         }
         
-        // Start conversion in background thread to avoid timeout
-        final HttpSession finalSession = session;
+        // Store conversion details in a separate map or use a shared object
+        // For now, set initial status
+        session.setAttribute("conversionStatus", "processing");
+        session.setAttribute("conversionProgress", 10);
+        
+        // Start conversion in background thread
         Thread conversionThread = new Thread(() -> {
             try {
-                System.out.println("Starting conversion in background thread...");
-                finalSession.setAttribute("conversionStatus", "processing");
-                finalSession.setAttribute("conversionProgress", 10);
+                System.out.println("Starting conversion in background thread for session: " + sessionId);
                 
                 boolean success = conversionService.convertVideo(
                     inputFile.getAbsolutePath(),
                     outputFile.getAbsolutePath(),
                     targetFormat,
-                    finalSession.getId()
+                    sessionId
                 );
                 
                 System.out.println("Background conversion success: " + success);
                 
                 if (success && outputFile.exists() && outputFile.length() > 0) {
-                    finalSession.setAttribute("conversionStatus", "completed");
-                    finalSession.setAttribute("conversionProgress", 100);
-                    finalSession.setAttribute("convertedFile", outputFile);
-                    finalSession.setAttribute("convertedFileName", outputFile.getName());
-                    finalSession.setAttribute("convertedFileSize", outputFile.length());
+                    // Update session attributes for the specific session
+                    HttpSession conversionSession = request.getSession();
+                    conversionSession.setAttribute("conversionStatus", "completed");
+                    conversionSession.setAttribute("conversionProgress", 100);
+                    conversionSession.setAttribute("convertedFile", outputFile);
+                    conversionSession.setAttribute("convertedFileName", outputFile.getName());
+                    conversionSession.setAttribute("convertedFileSize", outputFile.length());
+                    conversionSession.setAttribute("conversionSuccess", true);
+                    System.out.println("Session updated with completed status");
                 } else {
-                    finalSession.setAttribute("conversionStatus", "failed");
-                    finalSession.setAttribute("conversionError", "Conversion failed - output file is empty or missing");
+                    HttpSession conversionSession = request.getSession();
+                    conversionSession.setAttribute("conversionStatus", "failed");
+                    conversionSession.setAttribute("conversionError", "Conversion failed - output file is empty or missing");
+                    conversionSession.setAttribute("conversionSuccess", false);
+                    System.out.println("Session updated with failed status");
                 }
             } catch (Exception e) {
                 System.err.println("Background conversion error: " + e.getMessage());
                 e.printStackTrace();
-                finalSession.setAttribute("conversionStatus", "failed");
-                finalSession.setAttribute("conversionError", e.getMessage());
+                try {
+                    HttpSession conversionSession = request.getSession();
+                    conversionSession.setAttribute("conversionStatus", "failed");
+                    conversionSession.setAttribute("conversionError", e.getMessage());
+                    conversionSession.setAttribute("conversionSuccess", false);
+                } catch (Exception ex) {
+                    System.err.println("Could not update session: " + ex.getMessage());
+                }
             }
         });
         conversionThread.start();
@@ -113,6 +129,7 @@ public class ConvertServlet extends HttpServlet {
         HttpSession session = request.getSession();
         Integer progress = (Integer) session.getAttribute("conversionProgress");
         String status = (String) session.getAttribute("conversionStatus");
+        Boolean success = (Boolean) session.getAttribute("conversionSuccess");
         
         if (progress == null) progress = 0;
         if (status == null) status = "pending";
@@ -121,7 +138,8 @@ public class ConvertServlet extends HttpServlet {
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
         
-        String json = String.format("{\"progress\": %d, \"status\": \"%s\"}", progress, status);
+        String json = String.format("{\"progress\": %d, \"status\": \"%s\", \"success\": %s}", 
+            progress, status, success != null ? success : false);
         out.print(json);
         out.flush();
         

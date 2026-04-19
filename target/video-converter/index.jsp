@@ -95,11 +95,18 @@
         .upload-area.drag-over {
             border-color: #00d4ff;
             background: #e8f0fe;
+            transform: scale(1.02);
         }
         
         .upload-icon {
             font-size: clamp(2.5rem, 8vw, 4rem);
             margin-bottom: 15px;
+            transition: transform 0.3s ease;
+            display: inline-block;
+        }
+        
+        .upload-area:hover .upload-icon {
+            transform: scale(1.1);
         }
         
         .upload-area h3 {
@@ -127,7 +134,7 @@
         }
         
         @keyframes slideUp {
-            from { opacity: 0; transform: translateY(20px); }
+            from { opacity: 0; transform: translateY(30px); }
             to { opacity: 1; transform: translateY(0); }
         }
         
@@ -135,6 +142,12 @@
             font-size: 3rem;
             text-align: center;
             margin-bottom: 15px;
+            animation: bounce 0.5s ease;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
         }
         
         .file-info-card .file-name {
@@ -157,6 +170,11 @@
             border-radius: 10px;
             padding: 10px;
             text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .file-detail-item:hover {
+            transform: scale(1.05);
         }
         
         .file-detail-item .label {
@@ -185,6 +203,7 @@
         
         .change-file-btn:hover {
             background: rgba(255,255,255,0.5);
+            transform: translateY(-2px);
         }
         
         /* Format Section */
@@ -209,15 +228,21 @@
             cursor: pointer;
         }
         
+        .format-select:hover {
+            border-color: #667eea;
+        }
+        
         .format-select:focus {
             outline: none;
             border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.2);
         }
         
         .format-info {
             margin-top: 8px;
             font-size: 0.8rem;
             color: #999;
+            transition: all 0.3s ease;
         }
         
         /* Convert Button */
@@ -233,6 +258,8 @@
             font-weight: 600;
             cursor: pointer;
             transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
         }
         
         .convert-btn:hover:not(:disabled) {
@@ -240,9 +267,31 @@
             box-shadow: 0 10px 20px rgba(102,126,234,0.3);
         }
         
+        .convert-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        
         .convert-btn:disabled {
             opacity: 0.6;
             cursor: not-allowed;
+        }
+        
+        .convert-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .convert-btn:active::before {
+            width: 300px;
+            height: 300px;
         }
         
         /* Success Toast Message */
@@ -294,6 +343,14 @@
             border-radius: 20px;
             font-size: 0.75rem;
             color: #666;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .badge:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
         }
         
         /* Loading Overlay */
@@ -303,33 +360,97 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.7);
+            background: rgba(0,0,0,0.8);
             display: none;
             justify-content: center;
             align-items: center;
             z-index: 2000;
+            backdrop-filter: blur(5px);
         }
         
         .loading-overlay.show {
             display: flex;
+            animation: fadeInOverlay 0.3s ease;
+        }
+        
+        @keyframes fadeInOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
         
         .loading-content {
             background: white;
             border-radius: 20px;
-            padding: 30px;
+            padding: 40px;
             text-align: center;
-            animation: pulse 1s infinite;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
         }
         
         .loading-spinner {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+        
+        .loading-spinner::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
             border: 4px solid #f3f3f3;
             border-top: 4px solid #667eea;
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
             animation: spin 1s linear infinite;
-            margin: 0 auto 15px;
+        }
+        
+        .loading-spinner::after {
+            content: '';
+            position: absolute;
+            width: 70%;
+            height: 70%;
+            top: 15%;
+            left: 15%;
+            border-radius: 50%;
+            border: 3px solid #f3f3f3;
+            border-bottom: 3px solid #764ba2;
+            animation: spinReverse 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes spinReverse {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(-360deg); }
+        }
+        
+        .loading-content p {
+            color: #667eea;
+            font-size: 1rem;
+            margin-top: 20px;
+        }
+        
+        .loading-dots {
+            display: inline-block;
+        }
+        
+        .loading-dots::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
         }
         
         .error-message {
@@ -339,15 +460,24 @@
             border-radius: 8px;
             margin-top: 15px;
             display: none;
+            animation: shake 0.5s ease;
         }
         
         .error-message.show {
             display: block;
         }
         
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
         @media (max-width: 480px) {
             .container { padding: 15px; }
             .file-details-grid { grid-template-columns: 1fr; }
+            .loading-content { padding: 25px; }
+            .loading-spinner { width: 40px; height: 40px; }
         }
     </style>
 </head>
@@ -412,9 +542,15 @@
             <div class="supported-formats">
                 <h4>📋 Supported Formats</h4>
                 <div class="format-badges">
-                    <span class="badge">MP4</span> <span class="badge">MOV</span> <span class="badge">AVI</span>
-                    <span class="badge">MKV</span> <span class="badge">WEBM</span> <span class="badge">GIF</span>
-                    <span class="badge">FLV</span> <span class="badge">3GP</span> <span class="badge">MPG</span>
+                    <span class="badge" onclick="selectFormat('mp4')">MP4</span>
+                    <span class="badge" onclick="selectFormat('mov')">MOV</span>
+                    <span class="badge" onclick="selectFormat('avi')">AVI</span>
+                    <span class="badge" onclick="selectFormat('mkv')">MKV</span>
+                    <span class="badge" onclick="selectFormat('webm')">WEBM</span>
+                    <span class="badge" onclick="selectFormat('gif')">GIF</span>
+                    <span class="badge" onclick="selectFormat('flv')">FLV</span>
+                    <span class="badge" onclick="selectFormat('3gp')">3GP</span>
+                    <span class="badge" onclick="selectFormat('mpg')">MPG</span>
                 </div>
             </div>
             
@@ -426,7 +562,8 @@
     <div id="loadingOverlay" class="loading-overlay">
         <div class="loading-content">
             <div class="loading-spinner"></div>
-            <p>Uploading your video...</p>
+            <p>Uploading your video<span class="loading-dots"></span></p>
+            <p style="font-size: 0.8rem; color: #999; margin-top: 10px;">Please wait...</p>
         </div>
     </div>
     
@@ -460,6 +597,13 @@
             'mpg': 'MPEG - Standard for video CDs'
         };
         
+        function selectFormat(format) {
+            targetFormat.value = format;
+            const event = new Event('change');
+            targetFormat.dispatchEvent(event);
+            window.scrollTo({ top: document.querySelector('.format-section').offsetTop - 100, behavior: 'smooth' });
+        }
+        
         function showToast(message) {
             const toast = document.createElement('div');
             toast.className = 'toast-message';
@@ -473,6 +617,10 @@
             if (format && formatDescriptions[format]) {
                 formatInfo.textContent = formatDescriptions[format];
                 formatInfo.style.color = '#667eea';
+                formatInfo.style.transform = 'translateX(5px)';
+                setTimeout(() => {
+                    formatInfo.style.transform = 'translateX(0)';
+                }, 300);
             } else {
                 formatInfo.textContent = '';
             }
@@ -511,14 +659,23 @@
             
             selectedFile = file;
             
-            // Update display
+            // Update display with animation
             displayFileName.textContent = file.name;
             displayFileSize.textContent = formatFileSize(file.size);
             displayFileFormat.textContent = file.name.split('.').pop().toUpperCase();
             
-            // Hide upload area, show file card
-            uploadArea.style.display = 'none';
-            fileInfoCard.style.display = 'block';
+            // Animate transition
+            uploadArea.style.opacity = '0';
+            setTimeout(() => {
+                uploadArea.style.display = 'none';
+                fileInfoCard.style.display = 'block';
+                fileInfoCard.style.opacity = '0';
+                fileInfoCard.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    fileInfoCard.style.opacity = '1';
+                    fileInfoCard.style.transform = 'translateY(0)';
+                }, 50);
+            }, 200);
             
             hideError();
             checkFormValidity();
@@ -528,11 +685,22 @@
         function resetFile() {
             selectedFile = null;
             fileInput.value = '';
-            uploadArea.style.display = 'block';
-            fileInfoCard.style.display = 'none';
+            
+            fileInfoCard.style.opacity = '0';
+            fileInfoCard.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                fileInfoCard.style.display = 'none';
+                uploadArea.style.display = 'block';
+                uploadArea.style.opacity = '0';
+                setTimeout(() => {
+                    uploadArea.style.opacity = '1';
+                }, 50);
+            }, 200);
+            
             convertBtn.disabled = true;
             targetFormat.value = '';
             formatInfo.textContent = '';
+            showToast('✓ File selection cleared');
         }
         
         function formatFileSize(bytes) {
@@ -543,7 +711,13 @@
         }
         
         function checkFormValidity() {
-            convertBtn.disabled = !(selectedFile && targetFormat.value);
+            if (selectedFile && targetFormat.value) {
+                convertBtn.disabled = false;
+                convertBtn.style.opacity = '1';
+            } else {
+                convertBtn.disabled = true;
+                convertBtn.style.opacity = '0.6';
+            }
         }
         
         function showError(message) {

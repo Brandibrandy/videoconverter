@@ -140,6 +140,16 @@
             display: none;
         }
         
+        .redirect-message {
+            margin-top: 20px;
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            color: #4caf50;
+            font-size: 0.9rem;
+            display: none;
+        }
+        
         @media (max-width: 480px) {
             .container { padding: 15px; }
             .file-details p { font-size: 0.75rem; }
@@ -179,6 +189,10 @@
                 ⏳ Please wait... This usually takes 30-60 seconds.
             </div>
             
+            <div class="redirect-message" id="redirectMessage">
+                ✅ Conversion complete! Redirecting to download...
+            </div>
+            
             <form id="conversionForm" action="${pageContext.request.contextPath}/convert" method="post" class="hidden-form"></form>
         </div>
     </div>
@@ -186,22 +200,38 @@
     <jsp:include page="footer.jsp" />
     
     <script>
-        // Auto-submit the form
+        console.log("=== convert-status.jsp loaded ===");
+        
+        // Auto-submit the form to start conversion
         setTimeout(() => {
+            console.log("Submitting conversion form...");
             document.getElementById('conversionForm').submit();
         }, 100);
         
         let progress = 0;
         let redirectDone = false;
+        let checkCount = 0;
         const progressFill = document.getElementById('progressFill');
         const progressText = document.getElementById('progressText');
+        const redirectMessage = document.getElementById('redirectMessage');
         
         function updateProgress() {
             if (redirectDone) return;
+            checkCount++;
+            
+            console.log("Checking progress (attempt " + checkCount + ")...");
             
             fetch('${pageContext.request.contextPath}/convert')
-                .then(res => res.json())
+                .then(res => {
+                    console.log("Response status:", res.status);
+                    if (!res.ok) {
+                        throw new Error('HTTP error ' + res.status);
+                    }
+                    return res.json();
+                })
                 .then(data => {
+                    console.log("Progress data:", data);
+                    
                     if (data.progress && data.progress > progress) {
                         progress = data.progress;
                         progressFill.style.width = progress + '%';
@@ -209,24 +239,43 @@
                         progressText.textContent = 'Converting... ' + progress + '%';
                     }
                     
-                    if (data.status === 'completed') {
+                    // Check if completed
+                    if (data.status === 'completed' || data.success === true) {
+                        console.log("Conversion completed! Redirecting to download...");
                         redirectDone = true;
                         clearInterval(interval);
-                        window.location.href = '${pageContext.request.contextPath}/download.jsp';
+                        redirectMessage.style.display = 'block';
+                        setTimeout(() => {
+                            window.location.href = '${pageContext.request.contextPath}/download.jsp';
+                        }, 1000);
                     }
                     
+                    // Check if failed
                     if (data.status === 'failed') {
+                        console.log("Conversion failed!");
                         redirectDone = true;
                         clearInterval(interval);
                         window.location.href = '${pageContext.request.contextPath}/error.jsp';
                     }
                 })
-                .catch(err => console.log('Polling:', err));
+                .catch(err => {
+                    console.log('Polling error:', err.message);
+                    // Don't clear interval, just continue polling
+                });
         }
         
-        const interval = setInterval(updateProgress, 1500);
-        setTimeout(updateProgress, 500);
-        setTimeout(() => clearInterval(interval), 120000); // 2 min max
+        // Poll every 2 seconds
+        const interval = setInterval(updateProgress, 2000);
+        setTimeout(updateProgress, 1000);
+        
+        // Stop polling after 2 minutes
+        setTimeout(() => {
+            clearInterval(interval);
+            if (!redirectDone) {
+                console.log("Polling timeout - redirecting to error");
+                window.location.href = '${pageContext.request.contextPath}/error.jsp';
+            }
+        }, 120000);
     </script>
 </body>
 </html>
