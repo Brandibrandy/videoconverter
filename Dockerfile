@@ -17,7 +17,7 @@ RUN mvn clean package -DskipTests
 # Stage 2: Run the application
 FROM tomcat:9.0-jdk11-openjdk-slim
 
-# Install FFmpeg, ffprobe, and dependencies
+# Install FFmpeg and dependencies
 RUN apt-get update && \
     apt-get install -y \
         ffmpeg \
@@ -40,8 +40,11 @@ RUN sed -i 's/port="8005"/port="-1"/' ${CATALINA_HOME}/conf/server.xml
 RUN rm -rf ${CATALINA_HOME}/webapps/*
 
 # Create temporary directories for video processing
+# IMPORTANT: Create both /tmp and Tomcat temp directories
 RUN mkdir -p /tmp/video-converter && \
-    chmod 777 /tmp/video-converter
+    chmod 777 /tmp/video-converter && \
+    mkdir -p ${CATALINA_HOME}/temp/video-converter && \
+    chmod 777 ${CATALINA_HOME}/temp/video-converter
 
 # Copy WAR from builder stage
 COPY --from=builder /app/target/video-converter.war ${CATALINA_HOME}/webapps/ROOT.war

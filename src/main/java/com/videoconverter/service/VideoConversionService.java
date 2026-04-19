@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 public class VideoConversionService {
     
-    private static final int CONVERSION_TIMEOUT_SECONDS = 120; // 2 minutes (reduced from 5)
+    private static final int CONVERSION_TIMEOUT_SECONDS = 120; // 2 minutes
     
     public boolean convertVideo(String inputPath, String outputPath, String targetFormat, String sessionId) {
         
@@ -15,6 +15,23 @@ public class VideoConversionService {
         System.out.println("Input: " + inputPath);
         System.out.println("Output: " + outputPath);
         System.out.println("Target format: " + targetFormat);
+        
+        // CRITICAL: Ensure output directory exists
+        File outputFile = new File(outputPath);
+        File outputDir = outputFile.getParentFile();
+        if (outputDir != null && !outputDir.exists()) {
+            boolean created = outputDir.mkdirs();
+            System.out.println("Created output directory: " + outputDir.getAbsolutePath() + " - Success: " + created);
+        }
+        
+        // Check if input file exists
+        File inputFile = new File(inputPath);
+        if (!inputFile.exists()) {
+            System.err.println("Input file does not exist: " + inputPath);
+            return false;
+        }
+        
+        System.out.println("Input file size: " + inputFile.length() + " bytes");
         
         // Build FFmpeg command based on target format
         String[] command = buildFFmpegCommand(inputPath, outputPath, targetFormat);
@@ -40,7 +57,7 @@ public class VideoConversionService {
                 while ((line = reader.readLine()) != null) {
                     ffmpegOutput.append(line).append("\n");
                     // Log progress lines
-                    if (line.contains("time=") || line.contains("frame=")) {
+                    if (line.contains("time=") || line.contains("frame=") || line.contains("error") || line.contains("Error")) {
                         System.out.println("FFmpeg [" + sessionId + "]: " + line);
                     }
                 }
@@ -55,15 +72,16 @@ public class VideoConversionService {
             if (!finished) {
                 process.destroyForcibly();
                 System.err.println("FFmpeg timed out after " + CONVERSION_TIMEOUT_SECONDS + " seconds");
+                System.err.println("FFmpeg output: " + ffmpegOutput.toString());
                 return false;
             }
             
             // Check if output file exists and has content
-            File outputFile = new File(outputPath);
             boolean fileExists = outputFile.exists();
             long fileSize = fileExists ? outputFile.length() : 0;
             
             System.out.println("Output file exists: " + fileExists);
+            System.out.println("Output file path: " + outputPath);
             System.out.println("Output file size: " + fileSize + " bytes");
             
             boolean success = exitCode == 0 && fileExists && fileSize > 0;

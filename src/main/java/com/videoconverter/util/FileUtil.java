@@ -14,28 +14,40 @@ import java.util.stream.Stream;
 public class FileUtil {
     
     private static final String BASE_TEMP_DIR = System.getProperty("java.io.tmpdir") + "/video-converter";
-    private static final long MAX_FILE_AGE_HOURS = 1; // Delete files older than 1 hour
+    private static final long MAX_FILE_AGE_HOURS = 1;
     
     static {
         // Create base directories
-        new File(BASE_TEMP_DIR).mkdirs();
+        File baseDir = new File(BASE_TEMP_DIR);
+        if (!baseDir.exists()) {
+            baseDir.mkdirs();
+            System.out.println("Created base temp directory: " + BASE_TEMP_DIR);
+        }
     }
     
     public static File getUploadDirectory(String sessionId) {
         File dir = new File(BASE_TEMP_DIR + "/" + sessionId + "/uploads");
-        dir.mkdirs();
+        if (!dir.exists()) {
+            dir.mkdirs();
+            System.out.println("Created upload directory: " + dir.getAbsolutePath());
+        }
         return dir;
     }
     
     public static File getConvertedDirectory(String sessionId) {
         File dir = new File(BASE_TEMP_DIR + "/" + sessionId + "/converted");
-        dir.mkdirs();
+        if (!dir.exists()) {
+            dir.mkdirs();
+            System.out.println("Created converted directory: " + dir.getAbsolutePath());
+        }
         return dir;
     }
     
     public static File getTempDirectory() {
         File dir = new File(BASE_TEMP_DIR + "/temp");
-        dir.mkdirs();
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
         return dir;
     }
     
@@ -75,6 +87,7 @@ public class FileUtil {
         File sessionDir = new File(BASE_TEMP_DIR + "/" + sessionId);
         if (sessionDir.exists()) {
             deleteDirectory(sessionDir);
+            System.out.println("Cleaned up session directory: " + sessionDir.getAbsolutePath());
         }
     }
     
@@ -93,13 +106,13 @@ public class FileUtil {
                          try {
                              BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class);
                              if (attrs.creationTime().toMillis() < cutoffTime) {
-                                 // Don't delete current session files
                                  if (!path.toString().contains(currentSessionId)) {
                                      Files.deleteIfExists(path);
+                                     System.out.println("Deleted old file: " + path);
                                  }
                              }
                          } catch (IOException e) {
-                             // Ignore deletion errors
+                             // Ignore
                          }
                      });
             }

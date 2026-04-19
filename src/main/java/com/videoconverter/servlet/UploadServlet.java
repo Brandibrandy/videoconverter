@@ -81,11 +81,23 @@ public class UploadServlet extends HttpServlet {
             String inputFileName = uniqueId + "_original." + originalFormat;
             String outputFileName = uniqueId + "_converted." + targetFormat;
             
-            File inputFile = new File(FileUtil.getUploadDirectory(sessionId), inputFileName);
-            File outputFile = new File(FileUtil.getConvertedDirectory(sessionId), outputFileName);
+            // Get directories (they will be created automatically)
+            File uploadDir = FileUtil.getUploadDirectory(sessionId);
+            File convertedDir = FileUtil.getConvertedDirectory(sessionId);
+            
+            File inputFile = new File(uploadDir, inputFileName);
+            File outputFile = new File(convertedDir, outputFileName);
+            
+            // CRITICAL: Ensure output directory exists before conversion
+            if (!convertedDir.exists()) {
+                boolean created = convertedDir.mkdirs();
+                System.out.println("Created converted directory: " + convertedDir.getAbsolutePath() + " - Success: " + created);
+            }
             
             // Save uploaded file
             uploadedFile.write(inputFile);
+            System.out.println("File uploaded successfully to: " + inputFile.getAbsolutePath());
+            System.out.println("Output will be saved to: " + outputFile.getAbsolutePath());
             
             // Store file info in session
             session.setAttribute("inputFile", inputFile);
@@ -96,9 +108,13 @@ public class UploadServlet extends HttpServlet {
             session.setAttribute("fileSize", uploadedFile.getSize());
             session.setAttribute("uniqueId", uniqueId);
             
-            // Get video metadata
-            String metadata = FFmpegUtil.getVideoMetadata(inputFile.getAbsolutePath());
-            session.setAttribute("metadata", metadata);
+            // Get video metadata (optional, catch error if fails)
+            try {
+                String metadata = FFmpegUtil.getVideoMetadata(inputFile.getAbsolutePath());
+                session.setAttribute("metadata", metadata);
+            } catch (Exception e) {
+                System.out.println("Could not get metadata: " + e.getMessage());
+            }
             
             // Clean up temporary files from previous conversions
             FileUtil.cleanupOldFiles(sessionId);
