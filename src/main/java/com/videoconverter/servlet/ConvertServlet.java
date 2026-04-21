@@ -105,7 +105,7 @@ public class ConvertServlet extends HttpServlet {
                         currentStatus.fileSize = finalOutputFile.length();
                         System.out.println("Conversion COMPLETED for session: " + finalSessionId);
                     } else {
-                        currentStatus.isComplete = false;
+                        currentStatus.isComplete = true;
                         currentStatus.isFailed = true;
                         System.out.println("Conversion FAILED for session: " + finalSessionId);
                     }
@@ -113,14 +113,14 @@ public class ConvertServlet extends HttpServlet {
             } catch (Exception e) {
                 ConversionStatus currentStatus = conversionStatusMap.get(finalSessionId);
                 if (currentStatus != null) {
-                    currentStatus.isComplete = false;
+                    currentStatus.isComplete = true;
                     currentStatus.isFailed = true;
                 }
             }
         });
         conversionThread.start();
         
-        // Redirect to status page - NO PROGRESS, just waiting
+        // Redirect to status page - NO RESPONSE until complete
         response.sendRedirect(request.getContextPath() + "/convert-status.jsp");
     }
     
@@ -134,47 +134,66 @@ public class ConvertServlet extends HttpServlet {
         // Get status from map
         ConversionStatus status = conversionStatusMap.get(sessionId);
         
-        boolean isComplete = false;
-        boolean isFailed = false;
-        String outputPath = null;
-        long fileSize = 0;
-        
-        if (status != null) {
-            isComplete = status.isComplete;
-            isFailed = status.isFailed;
-            outputPath = status.outputPath;
-            fileSize = status.fileSize;
+        // If no status yet, don't return anything - just wait (long polling)
+        if (status == null || !status.isComplete) {
+            // Wait for completion with timeout
+            long startTime = System.currentTimeMillis();
+            long timeout = 300000; // 5 minutes max wait
             
-            // If conversion is complete, store in session for download
-            if (isComplete && outputPath != null) {
-                File outputFile = new File(outputPath);
+            while (status == null || !status.isComplete) {
+                // Check if timed out
+                if (System.currentTimeMillis() - startTime > timeout) {
+                    response.setContentType("application/json");
+                    PrintWriter out = response.getWriter();
+                    out.print("{\"complete\": true, \"success\": false, \"error\": \"timeout\"}");
+                    out.flush();
+                    return;
+                }
+                
+                // Wait a bit before checking again
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    break;
+                }
+                
+                // Check again
+                status = conversionStatusMap.get(sessionId);
+            }
+        }
+        
+        // Now conversion is complete - return result
+        response.setContentType("application/json");
+        PrintWriter out = response.getWriter();
+        
+        if (status != null && status.isComplete) {
+            if (!status.isFailed && status.outputPath != null) {
+                File outputFile = new File(status.outputPath);
                 if (outputFile.exists()) {
+                    // Store in session for download
                     session.setAttribute("convertedFile", outputFile);
-                    session.setAttribute("convertedFileSize", fileSize);
+                    session.setAttribute("convertedFileSize", status.fileSize);
                     session.setAttribute("convertedFileName", outputFile.getName());
                     session.setAttribute("targetFormat", status.targetFormat);
                     session.setAttribute("originalFormat", status.originalFormat);
                     session.setAttribute("inputFileName", status.inputFileName);
                     session.setAttribute("conversionComplete", true);
+                    
+                    out.print("{\"complete\": true, \"success\": true}");
+                    System.out.println("Conversion SUCCESS - returning to client for session: " + sessionId);
+                } else {
+                    out.print("{\"complete\": true, \"success\": false}");
                 }
+            } else {
+                out.print("{\"complete\": true, \"success\": false}");
             }
-        }
-        
-        response.setContentType("application/json");
-        PrintWriter out = response.getWriter();
-        
-        // Only return meaningful response
-        String json;
-        if (isComplete) {
-            json = "{\"complete\": true, \"success\": true}";
-        } else if (isFailed) {
-            json = "{\"complete\": true, \"success\": false}";
         } else {
-            json = "{\"complete\": false}";
+            out.print("{\"complete\": true, \"success\": false}");
         }
         
-        out.print(json);
         out.flush();
-        System.out.println("GET /convert - returning: " + json);
+        
+        // Clean up after returning
+        conversionStatusMap.remove(sessionId);
     }
 }
