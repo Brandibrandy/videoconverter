@@ -362,175 +362,129 @@
     
     <jsp:include page="footer.jsp" />
     
-    <script>
-    console.log("=== convert-status.jsp loaded ===");
+   <script>
+console.log("=== convert-status.jsp loaded ===");
+
+// Auto-submit the form to start conversion
+setTimeout(function() {
+    console.log("Submitting conversion form...");
+    document.getElementById('conversionForm').submit();
+}, 100);
+
+var conversionCompleted = false;
+var startTime = Date.now();
+var elapsedInterval;
+
+var progressFill = document.getElementById('progressFill');
+var progressText = document.getElementById('progressText');
+var statusIcon = document.getElementById('statusIcon');
+var titleText = document.getElementById('titleText');
+var timeElapsed = document.getElementById('timeElapsed');
+var messageBox = document.getElementById('messageBox');
+var spinnerContainer = document.getElementById('spinnerContainer');
+var successMessage = document.getElementById('successMessage');
+var downloadBtn = document.getElementById('downloadBtn');
+
+// Update elapsed time
+function updateElapsedTime() {
+    if (conversionCompleted) return;
+    var elapsed = Math.floor((Date.now() - startTime) / 1000);
+    var minutes = Math.floor(elapsed / 60);
+    var seconds = elapsed % 60;
+    if (minutes > 0) {
+        timeElapsed.textContent = "Elapsed: " + minutes + "m " + seconds + "s";
+    } else {
+        timeElapsed.textContent = "Elapsed: " + seconds + "s";
+    }
+}
+
+elapsedInterval = setInterval(updateElapsedTime, 1000);
+
+// Show download button
+function showDownloadButton() {
+    if (conversionCompleted) return;
+    conversionCompleted = true;
     
-    // Auto-submit the form to start conversion
+    clearInterval(elapsedInterval);
+    
+    console.log("Conversion completed! Showing download button...");
+    
+    statusIcon.innerHTML = '✅';
+    titleText.textContent = 'Conversion Complete!';
+    titleText.style.color = '#4caf50';
+    progressFill.style.width = '100%';
+    progressFill.textContent = '100%';
+    progressText.textContent = 'Conversion completed successfully!';
+    spinnerContainer.style.display = 'none';
+    messageBox.style.display = 'none';
+    successMessage.style.display = 'block';
+    downloadBtn.style.display = 'inline-block';
+    
     setTimeout(function() {
-        console.log("Submitting conversion form...");
-        document.getElementById('conversionForm').submit();
-    }, 100);
+        downloadBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 500);
+}
+
+function showFailed() {
+    if (conversionCompleted) return;
+    conversionCompleted = true;
     
-    var conversionCompleted = false;
-    var startTime = Date.now();
-    var elapsedInterval;
-    var checkInterval;
+    clearInterval(elapsedInterval);
     
-    var progressFill = document.getElementById('progressFill');
-    var progressText = document.getElementById('progressText');
-    var statusIcon = document.getElementById('statusIcon');
-    var titleText = document.getElementById('titleText');
-    var timeElapsed = document.getElementById('timeElapsed');
-    var messageBox = document.getElementById('messageBox');
-    var spinnerContainer = document.getElementById('spinnerContainer');
-    var successMessage = document.getElementById('successMessage');
-    var downloadBtn = document.getElementById('downloadBtn');
+    statusIcon.innerHTML = '❌';
+    titleText.textContent = 'Conversion Failed';
+    titleText.style.color = '#c33';
+    progressText.textContent = 'Conversion failed. Please try again.';
+    messageBox.innerHTML = '<span>❌</span> Conversion failed. Please try again.';
+    messageBox.style.background = '#fee';
+    messageBox.style.color = '#c33';
+    spinnerContainer.style.display = 'none';
     
-    // Update elapsed time
-    function updateElapsedTime() {
-        if (conversionCompleted) return;
-        var elapsed = Math.floor((Date.now() - startTime) / 1000);
-        var minutes = Math.floor(elapsed / 60);
-        var seconds = elapsed % 60;
-        if (minutes > 0) {
-            timeElapsed.textContent = "Elapsed: " + minutes + "m " + seconds + "s";
+    setTimeout(function() {
+        window.location.href = '${pageContext.request.contextPath}/error.jsp';
+    }, 2000);
+}
+
+// Make ONE request that waits for completion
+function waitForCompletion() {
+    console.log("Waiting for conversion to complete...");
+    
+    fetch('${pageContext.request.contextPath}/convert', {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' }
+    })
+    .then(function(res) {
+        return res.json();
+    })
+    .then(function(data) {
+        console.log("Response received:", data);
+        
+        if (data.success === true) {
+            showDownloadButton();
         } else {
-            timeElapsed.textContent = "Elapsed: " + seconds + "s";
+            showFailed();
         }
-    }
-    
-    elapsedInterval = setInterval(updateElapsedTime, 1000);
-    
-    // Show download button when conversion completes
-    function showDownloadButton() {
-        if (conversionCompleted) return;
-        conversionCompleted = true;
-        
-        if (checkInterval) clearInterval(checkInterval);
-        clearInterval(elapsedInterval);
-        
-        console.log("Conversion completed! Showing download button...");
-        
-        statusIcon.innerHTML = '✅';
-        statusIcon.style.animation = 'bounceIn 0.5s ease';
-        titleText.textContent = 'Conversion Complete!';
-        titleText.style.color = '#4caf50';
-        progressFill.style.width = '100%';
-        progressFill.textContent = '100%';
-        progressText.textContent = 'Conversion completed successfully!';
-        spinnerContainer.style.display = 'none';
-        messageBox.style.display = 'none';
-        successMessage.style.display = 'block';
-        downloadBtn.style.display = 'inline-block';
-        
-        setTimeout(function() {
-            downloadBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 500);
-    }
-    
-    function showFailed() {
-        if (conversionCompleted) return;
-        conversionCompleted = true;
-        
-        if (checkInterval) clearInterval(checkInterval);
-        clearInterval(elapsedInterval);
-        
-        statusIcon.innerHTML = '❌';
-        titleText.textContent = 'Conversion Failed';
-        titleText.style.color = '#c33';
-        progressText.textContent = 'Conversion failed. Please try again.';
-        messageBox.innerHTML = '<span>❌</span> Conversion failed. Please try again.';
-        messageBox.style.background = '#fee';
-        messageBox.style.color = '#c33';
-        spinnerContainer.style.display = 'none';
-        
-        setTimeout(function() {
-            window.location.href = '${pageContext.request.contextPath}/error.jsp';
-        }, 2000);
-    }
-    
-    // Check if conversion is complete - keep checking every 2 seconds until complete
-    function checkCompletion() {
-        if (conversionCompleted) return;
-        
-        console.log("Checking conversion status...");
-        
-        fetch('${pageContext.request.contextPath}/convert', {
-            cache: 'no-store',
-            headers: { 'Cache-Control': 'no-cache' }
-        })
-        .then(function(res) {
-            return res.json();
-        })
-        .then(function(data) {
-            console.log("Status check result:", data);
-            
-            // Update progress bar if progress available
-            if (data.progress && data.progress > 0) {
-                var currentProgress = data.progress;
-                progressFill.style.width = currentProgress + '%';
-                progressFill.textContent = currentProgress + '%';
-                
-                if (currentProgress < 10) progressText.textContent = 'Starting conversion engine...';
-                else if (currentProgress < 25) progressText.textContent = 'Analyzing video file...';
-                else if (currentProgress < 50) progressText.textContent = 'Converting video format...';
-                else if (currentProgress < 75) progressText.textContent = 'Optimizing output quality...';
-                else if (currentProgress < 100) progressText.textContent = 'Finalizing conversion...';
-                else progressText.textContent = 'Conversion complete!';
-            }
-            
-            // Check if completed
-            if (data.complete === true) {
-                if (data.success === true) {
-                    showDownloadButton();
-                } else {
-                    showFailed();
-                }
-                return;
-            }
-            
-            // Also check for old format (backward compatibility)
-            if (data.status === 'completed' || data.success === true || data.progress === 100) {
-                showDownloadButton();
-                return;
-            }
-            
-            // Not completed yet - continue checking
-            if (data.status === 'failed') {
-                showFailed();
-            }
-        })
-        .catch(function(err) {
-            console.log("Check error:", err);
-        });
-    }
-    
-    // Keep checking every 2 seconds until complete
-    checkInterval = setInterval(checkCompletion, 2000);
-    setTimeout(checkCompletion, 500);
-    
-    // Safety timeout - force error after 5 minutes
-    setTimeout(function() {
-        if (!conversionCompleted) {
-            console.log("Safety timeout - conversion taking too long");
-            if (checkInterval) clearInterval(checkInterval);
-            window.location.href = '${pageContext.request.contextPath}/error.jsp';
-        }
-    }, 300000);
-    
-    // Download function
-    function downloadFile() {
-        console.log("Download button clicked");
-        window.location.href = '${pageContext.request.contextPath}/download';
-    }
-    
-    // Clear and reset function
-    function clearAndReset() {
-        console.log("Clearing session and resetting...");
-        fetch('${pageContext.request.contextPath}/clear', { method: 'POST' })
-            .then(function() { window.location.href = '${pageContext.request.contextPath}/'; })
-            .catch(function() { window.location.href = '${pageContext.request.contextPath}/'; });
-    }
-    </script>
+    })
+    .catch(function(err) {
+        console.log("Error:", err);
+        showFailed();
+    });
+}
+
+// Start waiting for completion
+waitForCompletion();
+
+// Download function
+function downloadFile() {
+    window.location.href = '${pageContext.request.contextPath}/download';
+}
+
+// Clear and reset function
+function clearAndReset() {
+    fetch('${pageContext.request.contextPath}/clear', { method: 'POST' })
+        .then(function() { window.location.href = '${pageContext.request.contextPath}/'; })
+        .catch(function() { window.location.href = '${pageContext.request.contextPath}/'; });
+}
+</script>
 </body>
 </html>

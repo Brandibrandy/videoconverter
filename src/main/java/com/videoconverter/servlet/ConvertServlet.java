@@ -44,8 +44,6 @@ public class ConvertServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        System.out.println("=== ConvertServlet doPost STARTED ===");
-        
         HttpSession session = request.getSession();
         String sessionId = session.getId();
         
@@ -73,10 +71,8 @@ public class ConvertServlet extends HttpServlet {
             return;
         }
         
-        // Create status object - initially NOT complete
+        // Create status object
         ConversionStatus status = new ConversionStatus();
-        status.isComplete = false;
-        status.isFailed = false;
         status.targetFormat = targetFormat;
         status.originalFormat = originalFormat;
         status.inputFileName = inputFileName;
@@ -91,8 +87,6 @@ public class ConvertServlet extends HttpServlet {
         // Start conversion in background thread
         Thread conversionThread = new Thread(() -> {
             try {
-                System.out.println("Starting conversion for session: " + finalSessionId);
-                
                 boolean success = conversionService.convertVideo(
                     finalInputPath, finalOutputPath, finalTargetFormat, finalSessionId);
                 
@@ -103,11 +97,9 @@ public class ConvertServlet extends HttpServlet {
                         currentStatus.isFailed = false;
                         currentStatus.outputPath = finalOutputPath;
                         currentStatus.fileSize = finalOutputFile.length();
-                        System.out.println("Conversion COMPLETED for session: " + finalSessionId);
                     } else {
                         currentStatus.isComplete = true;
                         currentStatus.isFailed = true;
-                        System.out.println("Conversion FAILED for session: " + finalSessionId);
                     }
                 }
             } catch (Exception e) {
@@ -120,7 +112,7 @@ public class ConvertServlet extends HttpServlet {
         });
         conversionThread.start();
         
-        // Redirect to status page - NO RESPONSE until complete
+        // Redirect to status page
         response.sendRedirect(request.getContextPath() + "/convert-status.jsp");
     }
     
@@ -134,66 +126,42 @@ public class ConvertServlet extends HttpServlet {
         // Get status from map
         ConversionStatus status = conversionStatusMap.get(sessionId);
         
-        // If no status yet, don't return anything - just wait (long polling)
-        if (status == null || !status.isComplete) {
-            // Wait for completion with timeout
-            long startTime = System.currentTimeMillis();
-            long timeout = 300000; // 5 minutes max wait
-            
-            while (status == null || !status.isComplete) {
-                // Check if timed out
-                if (System.currentTimeMillis() - startTime > timeout) {
-                    response.setContentType("application/json");
-                    PrintWriter out = response.getWriter();
-                    out.print("{\"complete\": true, \"success\": false, \"error\": \"timeout\"}");
-                    out.flush();
-                    return;
-                }
-                
-                // Wait a bit before checking again
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException e) {
-                    break;
-                }
-                
-                // Check again
-                status = conversionStatusMap.get(sessionId);
+        // HOLD THE REQUEST until conversion is complete
+        while (status == null || !status.isComplete) {
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                break;
             }
+            status = conversionStatusMap.get(sessionId);
         }
         
-        // Now conversion is complete - return result
+        // Now conversion is complete - return ONLY the result
         response.setContentType("application/json");
         PrintWriter out = response.getWriter();
         
-        if (status != null && status.isComplete) {
-            if (!status.isFailed && status.outputPath != null) {
-                File outputFile = new File(status.outputPath);
-                if (outputFile.exists()) {
-                    // Store in session for download
-                    session.setAttribute("convertedFile", outputFile);
-                    session.setAttribute("convertedFileSize", status.fileSize);
-                    session.setAttribute("convertedFileName", outputFile.getName());
-                    session.setAttribute("targetFormat", status.targetFormat);
-                    session.setAttribute("originalFormat", status.originalFormat);
-                    session.setAttribute("inputFileName", status.inputFileName);
-                    session.setAttribute("conversionComplete", true);
-                    
-                    out.print("{\"complete\": true, \"success\": true}");
-                    System.out.println("Conversion SUCCESS - returning to client for session: " + sessionId);
-                } else {
-                    out.print("{\"complete\": true, \"success\": false}");
-                }
+        if (status != null && !status.isFailed && status.outputPath != null) {
+            File outputFile = new File(status.outputPath);
+            if (outputFile.exists()) {
+                session.setAttribute("convertedFile", outputFile);
+                session.setAttribute("convertedFileSize", status.fileSize);
+                session.setAttribute("convertedFileName", outputFile.getName());
+                session.setAttribute("targetFormat", status.targetFormat);
+                session.setAttribute("originalFormat", status.originalFormat);
+                session.setAttribute("inputFileName", status.inputFileName);
+                session.setAttribute("conversionComplete", true);
+                
+                out.print("{\"success\": true}");
             } else {
-                out.print("{\"complete\": true, \"success\": false}");
+                out.print("{\"success\": false}");
             }
         } else {
-            out.print("{\"complete\": true, \"success\": false}");
+            out.print("{\"success\": false}");
         }
         
         out.flush();
         
-        // Clean up after returning
+        // Clean up
         conversionStatusMap.remove(sessionId);
     }
 }
