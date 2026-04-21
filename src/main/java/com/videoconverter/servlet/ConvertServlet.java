@@ -108,6 +108,8 @@ public class ConvertServlet extends HttpServlet {
         final String finalTargetFormat = targetFormat;
         final String finalInputPath = inputFile.getAbsolutePath();
         final String finalOutputPath = outputFile.getAbsolutePath();
+        final String finalInputFileName = inputFileName;
+        final String finalOriginalFormat = originalFormat;
         
         // Start conversion in background thread
         Thread conversionThread = new Thread(() -> {
@@ -131,7 +133,7 @@ public class ConvertServlet extends HttpServlet {
                         currentStatus.success = true;
                         currentStatus.outputPath = finalOutputPath;
                         currentStatus.fileSize = finalOutputFile.length();
-                        System.out.println("Status updated to completed in map");
+                        System.out.println("Status updated to completed in map at " + System.currentTimeMillis());
                     } else {
                         currentStatus.status = "failed";
                         currentStatus.success = false;
@@ -174,24 +176,25 @@ public class ConvertServlet extends HttpServlet {
             progress = mapStatus.progress;
             success = mapStatus.success;
             
+            System.out.println("Map status for session " + sessionId + ": " + status + ", success: " + success + ", progress: " + progress);
+            
             // Also update session for consistency
-            if ("completed".equals(status)) {
-                session.setAttribute("conversionStatus", status);
-                session.setAttribute("conversionProgress", progress);
-                session.setAttribute("conversionSuccess", success);
-                
-                // Store file info in session if available
-                if (mapStatus.outputPath != null) {
-                    File outputFile = new File(mapStatus.outputPath);
-                    if (outputFile.exists()) {
-                        session.setAttribute("convertedFile", outputFile);
-                        session.setAttribute("convertedFileSize", mapStatus.fileSize);
-                        session.setAttribute("convertedFileName", outputFile.getName());
-                    }
+            session.setAttribute("conversionStatus", status);
+            session.setAttribute("conversionProgress", progress);
+            session.setAttribute("conversionSuccess", success);
+            
+            // If completed, also store file info in session for download.jsp
+            if ("completed".equals(status) && mapStatus.outputPath != null) {
+                File outputFile = new File(mapStatus.outputPath);
+                if (outputFile.exists()) {
+                    session.setAttribute("convertedFile", outputFile);
+                    session.setAttribute("convertedFileSize", mapStatus.fileSize);
+                    session.setAttribute("convertedFileName", outputFile.getName());
+                    session.setAttribute("targetFormat", mapStatus.targetFormat);
+                    session.setAttribute("originalFormat", mapStatus.originalFormat);
+                    session.setAttribute("inputFileName", mapStatus.inputFileName);
+                    System.out.println("Session updated with converted file info for download at " + System.currentTimeMillis());
                 }
-                session.setAttribute("targetFormat", mapStatus.targetFormat);
-                session.setAttribute("originalFormat", mapStatus.originalFormat);
-                session.setAttribute("inputFileName", mapStatus.inputFileName);
             } else if ("failed".equals(status)) {
                 session.setAttribute("conversionStatus", status);
                 session.setAttribute("conversionError", "Conversion failed");
@@ -201,11 +204,63 @@ public class ConvertServlet extends HttpServlet {
             status = (String) session.getAttribute("conversionStatus");
             progress = (Integer) session.getAttribute("conversionProgress");
             success = (Boolean) session.getAttribute("conversionSuccess");
+            System.out.println("Session status for session " + sessionId + ": " + status);
         }
         
         if (progress == null) progress = 0;
         if (status == null) status = "pending";
         if (success == null) success = false;
+        
+        // ========== FORCE COMPLETED STATUS ==========
+        // Force completed status if ANY of these conditions are true:
+        // 1. Progress is 100
+        // 2. Map status is "completed"
+        // 3. Session has convertedFile attribute
+        // 4. Output file exists on disk (direct check)
+        
+        boolean forceCompleted = false;
+        
+        // Check if progress is 100
+        if (progress == 100) {
+            forceCompleted = true;
+            System.out.println("FORCE: Progress is 100 for session: " + sessionId);
+        }
+        
+        // Check map status
+        if (mapStatus != null && "completed".equals(mapStatus.status)) {
+            forceCompleted = true;
+            System.out.println("FORCE: Map status is completed for session: " + sessionId);
+        }
+        
+        // Check session for converted file
+        File sessionFile = (File) session.getAttribute("convertedFile");
+        if (sessionFile != null && sessionFile.exists()) {
+            forceCompleted = true;
+            System.out.println("FORCE: Converted file exists in session for session: " + sessionId);
+        }
+        
+        // Direct file check - look for output file
+        if (mapStatus != null && mapStatus.outputPath != null) {
+            File outputFile = new File(mapStatus.outputPath);
+            if (outputFile.exists() && outputFile.length() > 0) {
+                forceCompleted = true;
+                System.out.println("FORCE: Output file exists on disk for session: " + sessionId);
+            }
+        }
+        
+        // Apply force completed
+        if (forceCompleted) {
+            status = "completed";
+            success = true;
+            progress = 100;
+            System.out.println("*** FORCED COMPLETED STATUS for session: " + sessionId + " ***");
+        }
+        
+        // Check for failure
+        if (mapStatus != null && "failed".equals(mapStatus.status)) {
+            status = "failed";
+            success = false;
+        }
         
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
@@ -216,14 +271,14 @@ public class ConvertServlet extends HttpServlet {
         out.print(json);
         out.flush();
         
-        System.out.println("GET /convert - returning: " + json + " for session: " + sessionId);
+        System.out.println("GET /convert - returning: " + json + " for session: " + sessionId + " at " + System.currentTimeMillis());
         
-        // Clean up completed conversions after returning response (optional)
+        // Clean up completed conversions after 30 seconds
         if ("completed".equals(status) || "failed".equals(status)) {
-            // Remove after 5 seconds to allow final requests
             new Thread(() -> {
-                try { Thread.sleep(5000); } catch (InterruptedException e) {}
+                try { Thread.sleep(30000); } catch (InterruptedException e) {}
                 conversionStatusMap.remove(sessionId);
+                System.out.println("Cleaned up map entry for session: " + sessionId);
             }).start();
         }
     }

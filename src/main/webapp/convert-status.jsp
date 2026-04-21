@@ -336,6 +336,8 @@
     let startTime = Date.now();
     let elapsedInterval;
     let conversionCompleted = false;
+    let pollingInterval;
+    let finalCheckInterval;
     
     const progressFill = document.getElementById('progressFill');
     const progressText = document.getElementById('progressText');
@@ -364,7 +366,9 @@
         if (redirectDone || conversionCompleted) return;
         conversionCompleted = true;
         redirectDone = true;
-        clearInterval(interval);
+        
+        if (pollingInterval) clearInterval(pollingInterval);
+        if (finalCheckInterval) clearInterval(finalCheckInterval);
         clearInterval(elapsedInterval);
         
         console.log("Preparing to redirect to download page...");
@@ -408,7 +412,12 @@
         
         console.log("Checking progress (attempt " + checkCount + ")...");
         
-        fetch('${pageContext.request.contextPath}/convert')
+        fetch('${pageContext.request.contextPath}/convert', {
+            cache: 'no-store',
+            headers: {
+                'Cache-Control': 'no-cache'
+            }
+        })
             .then(res => {
                 console.log("Response status:", res.status);
                 if (!res.ok) {
@@ -441,10 +450,11 @@
                     updateStatusIcon(progress);
                 }
                 
-                // Check if completed - WAIT for both status and success
-                if (data.status === 'completed' && data.success === true) {
-                    console.log("Conversion completed detected! Waiting before redirect...");
+                // CRITICAL FIX: Check for completion using multiple conditions
+                if (data.status === 'completed' || data.success === true || data.progress === 100) {
+                    console.log("Conversion completed detected! Status: " + data.status + ", Success: " + data.success + ", Progress: " + data.progress);
                     redirectToDownload();
+                    return;
                 }
                 
                 // Check if failed
@@ -452,7 +462,8 @@
                     console.log("Conversion failed!");
                     redirectDone = true;
                     conversionCompleted = true;
-                    clearInterval(interval);
+                    if (pollingInterval) clearInterval(pollingInterval);
+                    if (finalCheckInterval) clearInterval(finalCheckInterval);
                     clearInterval(elapsedInterval);
                     statusIcon.innerHTML = '❌';
                     titleText.textContent = 'Conversion Failed';
@@ -469,12 +480,31 @@
             })
             .catch(err => {
                 console.log('Polling error:', err.message);
+                // Don't stop polling on error
             });
     }
     
     // Poll every 1 second for faster detection
-    const interval = setInterval(updateProgress, 1000);
+    pollingInterval = setInterval(updateProgress, 1000);
     setTimeout(updateProgress, 500);
+    
+    // FINAL SAFETY: Also check every 10 seconds by trying to access download.jsp directly
+    finalCheckInterval = setInterval(() => {
+        if (!redirectDone && !conversionCompleted) {
+            console.log("Safety check: Verifying if conversion is ready...");
+            fetch('${pageContext.request.contextPath}/download.jsp', { 
+                method: 'HEAD',
+                cache: 'no-store'
+            })
+                .then(res => {
+                    if (res.ok) {
+                        console.log("Download page is accessible, forcing redirect");
+                        redirectToDownload();
+                    }
+                })
+                .catch(() => {});
+        }
+    }, 5000);
     
     // Safety timeout - redirect to download after 10 MINUTES (600 seconds)
     setTimeout(() => {
@@ -483,6 +513,6 @@
             redirectToDownload();
         }
     }, 600000); // 10 minutes = 600,000 milliseconds
-</script>
+    </script>
 </body>
 </html>
