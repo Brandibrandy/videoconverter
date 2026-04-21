@@ -163,9 +163,10 @@ public class VideoConversionService {
                 };
                 
             case "3gp":
+                // FIXED: Use 'aac' encoder instead of 'libvo_aacenc' (not available)
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "h263", "-c:a", "libvo_aacenc",
+                    "-c:v", "h263", "-c:a", "aac",
                     "-ac", "1", "-b:v", "128k", "-b:a", "64k",
                     "-y", outputPath
                 };
