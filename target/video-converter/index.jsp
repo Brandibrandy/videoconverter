@@ -169,7 +169,7 @@
     <jsp:include page="footer.jsp" />
     
     <script>
-        const uploadArea = document.getElementById('uploadArea');
+               const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const fileInfoCard = document.getElementById('fileInfoCard');
         const displayFileName = document.getElementById('displayFileName');
@@ -318,6 +318,7 @@
                 const response = await fetch('${pageContext.request.contextPath}/upload', { method: 'POST', body: formData });
                 loadingOverlay.classList.remove('show');
                 if (response.ok) {
+                    // Start the conversion after successful upload
                     startConversion();
                 } else {
                     showError('Upload failed. Please try again.');
@@ -349,36 +350,57 @@
                 }
             }, 800);
             
-            // Poll for completion
-            pollInterval = setInterval(async () => {
-                try {
-                    const response = await fetch('${pageContext.request.contextPath}/convert', {
-                        cache: 'no-store',
-                        headers: { 'Cache-Control': 'no-cache' }
-                    });
-                    const data = await response.json();
-                    console.log("Poll response:", data);
-                    
-                    if (data.status === 'completed' || data.success === true) {
-                        clearInterval(progressInterval);
-                        clearInterval(pollInterval);
-                        progressFill.style.width = '100%';
-                        progressFill.textContent = '100%';
-                        progressText.textContent = 'Conversion completed!';
-                        conversionSection.style.display = 'none';
-                        successSection.style.display = 'block';
-                        if (elapsedInterval) clearInterval(elapsedInterval);
-                        showToast('✓ Conversion completed successfully');
-                    } else if (data.status === 'failed') {
-                        clearInterval(progressInterval);
-                        clearInterval(pollInterval);
-                        showError('Conversion failed. Please try again with a smaller file.');
-                        resetAll();
-                    }
-                } catch (err) {
-                    console.error('Poll error:', err);
+            // FIRST: Make POST request to START the conversion
+            fetch('${pageContext.request.contextPath}/convert', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log("Conversion started:", data);
+                
+                if (data.started === true) {
+                    // THEN: Poll for completion
+                    pollInterval = setInterval(async () => {
+                        try {
+                            const response = await fetch('${pageContext.request.contextPath}/convert', {
+                                cache: 'no-store',
+                                headers: { 'Cache-Control': 'no-cache' }
+                            });
+                            const pollData = await response.json();
+                            console.log("Poll response:", pollData);
+                            
+                            if (pollData.status === 'completed' || pollData.success === true) {
+                                clearInterval(progressInterval);
+                                clearInterval(pollInterval);
+                                progressFill.style.width = '100%';
+                                progressFill.textContent = '100%';
+                                progressText.textContent = 'Conversion completed!';
+                                conversionSection.style.display = 'none';
+                                successSection.style.display = 'block';
+                                if (elapsedInterval) clearInterval(elapsedInterval);
+                                showToast('✓ Conversion completed successfully');
+                            } else if (pollData.status === 'failed') {
+                                clearInterval(progressInterval);
+                                clearInterval(pollInterval);
+                                showError('Conversion failed. Please try again with a smaller file.');
+                                resetAll();
+                            }
+                        } catch (err) {
+                            console.error('Poll error:', err);
+                        }
+                    }, 2000);
+                } else {
+                    showError('Failed to start conversion');
+                    resetAll();
                 }
-            }, 2000);
+            })
+            .catch(err => {
+                clearInterval(progressInterval);
+                console.error('Start conversion error:', err);
+                showError('Failed to start conversion: ' + err.message);
+                resetAll();
+            });
             
             // Safety timeout
             setTimeout(() => {
