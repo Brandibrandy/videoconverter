@@ -8,9 +8,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
 
 @WebServlet("/clear")
 public class ClearServlet extends HttpServlet {
@@ -19,22 +17,15 @@ public class ClearServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        // Kill ALL running FFmpeg processes
-        try {
-            ProcessBuilder findProcess = new ProcessBuilder("sh", "-c", "pkill -9 ffmpeg");
-            Process killProcess = findProcess.start();
-            killProcess.waitFor();
-            System.out.println("Killed all FFmpeg processes");
-        } catch (Exception e) {
-            System.out.println("Error killing FFmpeg processes: " + e.getMessage());
-        }
+        // DO NOT KILL FFMPEG PROCESSES - let them finish naturally
+        // Killing them causes more problems
         
         HttpSession oldSession = request.getSession(false);
         
         if (oldSession != null) {
             String sessionId = oldSession.getId();
             
-            // Clean up all files for this session
+            // Clean up old files but don't kill running processes
             FileUtil.cleanupSessionFiles(sessionId);
             
             // Clear ALL session attributes
@@ -57,24 +48,19 @@ public class ClearServlet extends HttpServlet {
                 oldSession.removeAttribute("metadata");
                 oldSession.removeAttribute("fileSize");
                 
-                // Invalidate the old session
-                oldSession.invalidate();
+                // IMPORTANT: Don't invalidate the session while FFmpeg is running!
+                // Just clear attributes, keep session alive
+                
             } catch (IllegalStateException e) {
                 System.out.println("Session already invalidated: " + sessionId);
             }
             
-            System.out.println("Old session cleaned up: " + sessionId);
+            System.out.println("Session attributes cleared for: " + sessionId);
         }
-        
-        // Create a NEW session for fresh start
-        HttpSession newSession = request.getSession(true);
-        String newSessionId = newSession.getId();
-        
-        System.out.println("New session created: " + newSessionId);
         
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().print("{\"success\": true, \"message\": \"Session cleared\", \"newSessionId\": \"" + newSessionId + "\"}");
+        response.getWriter().print("{\"success\": true, \"message\": \"Session cleared\"}");
         response.getWriter().flush();
     }
     
