@@ -141,14 +141,14 @@ public class VideoConversionService {
                 };
                 
             case "webm":
-                return new String[]{
-                    "ffmpeg", "-i", inputPath,
-                    "-c:v", "libvpx", "-deadline", "realtime",
-                    "-crf", "50",
-                    "-vf", "scale=320:-2,fps=8",
-                    "-c:a", "libvorbis", "-b:a", "32k",
-                    "-y", outputPath
-                };
+    return new String[]{
+        "ffmpeg", "-i", inputPath,
+        "-c:v", "libvpx", "-deadline", "realtime",
+        "-crf", "50",
+        "-vf", "scale=320:-2,fps=8",
+        "-c:a", "opus", "-b:a", "32k",  // Change libvorbis to opus
+        "-y", outputPath
+    };
                 
             case "gif":
                 return new String[]{
