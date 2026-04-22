@@ -169,7 +169,7 @@
     <jsp:include page="footer.jsp" />
     
     <script>
-               const uploadArea = document.getElementById('uploadArea');
+        const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const fileInfoCard = document.getElementById('fileInfoCard');
         const displayFileName = document.getElementById('displayFileName');
@@ -259,26 +259,48 @@
             convertBtn.disabled = true;
             targetFormat.value = '';
             formatInfo.textContent = '';
+            showToast('✓ File selection cleared');
         }
         
         function resetAll() {
+            // Clear all intervals
             if (progressInterval) clearInterval(progressInterval);
             if (elapsedInterval) clearInterval(elapsedInterval);
             if (pollInterval) clearInterval(pollInterval);
+            
+            // Reset UI sections
             conversionSection.style.display = 'none';
             successSection.style.display = 'none';
             uploadArea.style.display = 'block';
             fileInfoCard.style.display = 'none';
+            
+            // Reset form elements
             convertBtn.disabled = true;
             targetFormat.value = '';
             formatInfo.textContent = '';
+            
+            // Reset file selection
             selectedFile = null;
             fileInput.value = '';
+            
+            // Reset progress display
             progressFill.style.width = '0%';
             progressFill.textContent = '0%';
             progressText.textContent = 'Starting conversion...';
             timeElapsed.textContent = 'Elapsed: 0s';
-            showToast('✓ Ready for new conversion');
+            
+            // Clear session via AJAX to ensure clean state
+            fetch('${pageContext.request.contextPath}/clear', { 
+                method: 'POST',
+                cache: 'no-store'
+            })
+            .then(() => {
+                console.log("Session cleared successfully");
+                showToast('✓ Ready for new conversion');
+            })
+            .catch(() => {
+                showToast('✓ Ready for new conversion');
+            });
         }
         
         function formatFileSize(bytes) {
@@ -318,7 +340,6 @@
                 const response = await fetch('${pageContext.request.contextPath}/upload', { method: 'POST', body: formData });
                 loadingOverlay.classList.remove('show');
                 if (response.ok) {
-                    // Start the conversion after successful upload
                     startConversion();
                 } else {
                     showError('Upload failed. Please try again.');
@@ -330,6 +351,11 @@
         }
         
         function startConversion() {
+            // Clear any existing intervals
+            if (progressInterval) clearInterval(progressInterval);
+            if (elapsedInterval) clearInterval(elapsedInterval);
+            if (pollInterval) clearInterval(pollInterval);
+            
             conversionSection.style.display = 'block';
             successSection.style.display = 'none';
             startTime = Date.now();
@@ -350,7 +376,7 @@
                 }
             }, 800);
             
-            // FIRST: Make POST request to START the conversion
+            // Make POST request to START the conversion
             fetch('${pageContext.request.contextPath}/convert', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
@@ -360,7 +386,7 @@
                 console.log("Conversion started:", data);
                 
                 if (data.started === true) {
-                    // THEN: Poll for completion
+                    // Poll for completion
                     pollInterval = setInterval(async () => {
                         try {
                             const response = await fetch('${pageContext.request.contextPath}/convert', {
@@ -402,7 +428,7 @@
                 resetAll();
             });
             
-            // Safety timeout
+            // Safety timeout - 35 seconds
             setTimeout(() => {
                 if (progressInterval) clearInterval(progressInterval);
                 if (pollInterval) clearInterval(pollInterval);
@@ -413,7 +439,9 @@
             }, 35000);
         }
         
-        function downloadFile() { window.location.href = '${pageContext.request.contextPath}/download'; }
+        function downloadFile() { 
+            window.location.href = '${pageContext.request.contextPath}/download'; 
+        }
         
         convertBtn.addEventListener('click', function() {
             if (!selectedFile || !targetFormat.value) {

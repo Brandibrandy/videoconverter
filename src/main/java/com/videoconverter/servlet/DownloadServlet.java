@@ -27,7 +27,6 @@ public class DownloadServlet extends HttpServlet {
         
         System.out.println("=== DownloadServlet doGet STARTED ===");
         System.out.println("Converted file: " + convertedFile);
-        System.out.println("Target format: " + targetFormat);
         
         if (convertedFile == null || !convertedFile.exists()) {
             System.err.println("Converted file not found!");
@@ -64,6 +63,17 @@ public class DownloadServlet extends HttpServlet {
             responseOutputStream.flush();
             
             System.out.println("File download completed successfully");
+            
+            // IMPORTANT: Clear conversion-related session attributes after download
+            session.removeAttribute("conversionStatus");
+            session.removeAttribute("conversionProgress");
+            session.removeAttribute("conversionSuccess");
+            session.removeAttribute("convertedFile");
+            session.removeAttribute("convertedFileSize");
+            session.removeAttribute("convertedFileName");
+            session.removeAttribute("conversionComplete");
+            
+            System.out.println("Session cleared after download");
             
         } catch (IOException e) {
             System.err.println("Download error: " + e.getMessage());

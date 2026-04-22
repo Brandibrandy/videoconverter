@@ -23,7 +23,7 @@ public class ClearServlet extends HttpServlet {
         // Clean up all files for this session
         FileUtil.cleanupSessionFiles(sessionId);
         
-        // Clear session attributes
+        // Clear ALL session attributes
         session.removeAttribute("inputFile");
         session.removeAttribute("outputFile");
         session.removeAttribute("convertedFile");
@@ -35,9 +35,14 @@ public class ClearServlet extends HttpServlet {
         session.removeAttribute("convertedFileName");
         session.removeAttribute("convertedFileSize");
         session.removeAttribute("uploadSuccess");
+        session.removeAttribute("conversionComplete");
+        session.removeAttribute("conversionSuccess");
+        session.removeAttribute("conversionError");
+        session.removeAttribute("uniqueId");
+        session.removeAttribute("metadata");
+        session.removeAttribute("fileSize");
         
-        // Invalidate and create new session to start fresh
-        session.invalidate();
+        System.out.println("Session cleared for: " + sessionId);
         
         response.setContentType("application/json");
         response.getWriter().print("{\"success\": true, \"message\": \"Session cleared\"}");
