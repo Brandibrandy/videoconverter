@@ -682,8 +682,6 @@
         let startTime = null;
         let elapsedInterval = null;
         let progressInterval = null;
-        let conversionCheckInterval = null;
-        let conversionStarted = false;
         
         const formatDescriptions = {
             'mp4': 'MPEG-4 — Best compatibility across all devices',
@@ -800,9 +798,7 @@
         function resetAll() {
             if (progressInterval) clearInterval(progressInterval);
             if (elapsedInterval) clearInterval(elapsedInterval);
-            if (conversionCheckInterval) clearInterval(conversionCheckInterval);
             
-            conversionStarted = false;
             conversionSection.style.display = 'none';
             successSection.style.display = 'none';
             uploadArea.style.display = 'block';
@@ -842,7 +838,7 @@
         }
         
         function updateElapsedTime() {
-            if (!startTime || conversionStarted) return;
+            if (!startTime) return;
             const elapsed = Math.floor((Date.now() - startTime) / 1000);
             const minutes = Math.floor(elapsed / 60);
             const seconds = elapsed % 60;
@@ -880,16 +876,15 @@
         }
         
         function startConversion() {
-            conversionStarted = true;
             conversionSection.style.display = 'block';
             successSection.style.display = 'none';
             startTime = Date.now();
             elapsedInterval = setInterval(updateElapsedTime, 1000);
             
-            // Animated progress (simulated until real response)
+            // Animated progress
             let progress = 0;
             progressInterval = setInterval(() => {
-                if (progress < 90 && !conversionStarted) {
+                if (progress < 90) {
                     progress += Math.random() * 5;
                     if (progress > 90) progress = 90;
                     progressFill.style.width = progress + '%';
@@ -902,44 +897,34 @@
                 }
             }, 800);
             
-            // Poll for conversion status every 2 seconds
-            conversionCheckInterval = setInterval(async () => {
-                try {
-                    const response = await fetch('${pageContext.request.contextPath}/convert', {
-                        cache: 'no-store',
-                        headers: { 'Cache-Control': 'no-cache' }
-                    });
-                    const data = await response.json();
-                    
-                    console.log('Conversion status:', data);
-                    
-                    if (data.success === true) {
-                        // Conversion complete!
-                        clearInterval(progressInterval);
-                        clearInterval(conversionCheckInterval);
-                        clearInterval(elapsedInterval);
-                        conversionStarted = false;
-                        
-                        progressFill.style.width = '100%';
-                        progressFill.textContent = '100%';
-                        progressText.textContent = 'Conversion completed!';
-                        
-                        conversionSection.style.display = 'none';
-                        successSection.style.display = 'block';
-                        showToast('✓ Conversion completed successfully');
-                    } else if (data.success === false && data.complete === true) {
-                        // Conversion failed
-                        clearInterval(progressInterval);
-                        clearInterval(conversionCheckInterval);
-                        clearInterval(elapsedInterval);
-                        conversionStarted = false;
-                        showError('Conversion failed. Please try again.');
-                        resetAll();
-                    }
-                } catch (err) {
-                    console.error('Polling error:', err);
+            // Long-polling for conversion completion
+            fetch('${pageContext.request.contextPath}/convert', {
+                cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                clearInterval(progressInterval);
+                progressFill.style.width = '100%';
+                progressFill.textContent = '100%';
+                progressText.textContent = 'Conversion completed!';
+                
+                if (data.success === true) {
+                    conversionSection.style.display = 'none';
+                    successSection.style.display = 'block';
+                    if (elapsedInterval) clearInterval(elapsedInterval);
+                    showToast('✓ Conversion completed successfully');
+                } else {
+                    showError('Conversion failed. Please try again.');
+                    resetAll();
                 }
-            }, 2000);
+            })
+            .catch(err => {
+                clearInterval(progressInterval);
+                console.error('Conversion error:', err);
+                showError('Conversion failed. Please try again.');
+                resetAll();
+            });
         }
         
         function downloadFile() {
