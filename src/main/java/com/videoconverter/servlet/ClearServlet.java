@@ -19,26 +19,20 @@ public class ClearServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
+        // Kill ALL running FFmpeg processes
+        try {
+            ProcessBuilder findProcess = new ProcessBuilder("sh", "-c", "pkill -9 ffmpeg");
+            Process killProcess = findProcess.start();
+            killProcess.waitFor();
+            System.out.println("Killed all FFmpeg processes");
+        } catch (Exception e) {
+            System.out.println("Error killing FFmpeg processes: " + e.getMessage());
+        }
+        
         HttpSession oldSession = request.getSession(false);
         
         if (oldSession != null) {
             String sessionId = oldSession.getId();
-            
-            // Kill any running FFmpeg processes for this session
-            try {
-                ProcessBuilder findProcess = new ProcessBuilder("sh", "-c", "ps aux | grep ffmpeg | grep " + sessionId + " | grep -v grep | awk '{print $2}'");
-                Process ps = findProcess.start();
-                BufferedReader reader = new BufferedReader(new InputStreamReader(ps.getInputStream()));
-                String line;
-                while ((line = reader.readLine()) != null && !line.trim().isEmpty()) {
-                    String pid = line.trim();
-                    System.out.println("Killing FFmpeg process (PID: " + pid + ") for session: " + sessionId);
-                    Runtime.getRuntime().exec("kill -9 " + pid);
-                }
-                reader.close();
-            } catch (Exception e) {
-                System.out.println("Error killing FFmpeg process: " + e.getMessage());
-            }
             
             // Clean up all files for this session
             FileUtil.cleanupSessionFiles(sessionId);
