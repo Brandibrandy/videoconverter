@@ -399,7 +399,7 @@
                             } else if (pollData.status === 'failed') {
                                 clearInterval(progressInterval);
                                 clearInterval(pollInterval);
-                                showError('Conversion failed. Please click "Convert another video" to try again.');
+                                showError('Conversion failed. "change file above" to try again.');
                             }
                         } catch (err) {
                             console.error('Poll error:', err);
@@ -420,7 +420,7 @@
                 if (progressInterval) clearInterval(progressInterval);
                 if (pollInterval) clearInterval(pollInterval);
                 if (successSection.style.display !== 'block') {
-                    showError('Conversion timed out. Please click "Convert another video" to try again.');
+                    showError('Conversion timed out. "change file above" to try again.');
                 }
             }, 35000);
         }
