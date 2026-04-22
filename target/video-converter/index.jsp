@@ -561,7 +561,7 @@
             <div id="uploadArea" class="upload-area">
                 <div class="upload-icon">📁</div>
                 <h3>Click or drag & drop to upload</h3>
-                <p>MP4, MOV, AVI, MKV, WEBM, FLV, 3GP, MPG (Max 500MB)</p>
+                <p>MP4, MOV, AVI, MKV, WEBM, FLV, 3GP, MPG (Max 25MB for best results)</p>
                 <input type="file" name="videoFile" id="fileInput" accept="video/*">
             </div>
             
@@ -645,7 +645,7 @@
             <div class="error-message" id="errorMessage"></div>
         </div>
         <div class="footer-note">
-            🔒 Files are automatically deleted after 1 hour • No registration required
+            🔒 Files are automatically deleted after 1 hour • Max 25MB recommended
         </div>
     </div>
     
@@ -682,6 +682,7 @@
         let startTime = null;
         let elapsedInterval = null;
         let progressInterval = null;
+        let pollInterval = null;
         
         const formatDescriptions = {
             'mp4': 'MPEG-4 — Best compatibility across all devices',
@@ -744,10 +745,10 @@
         });
         
         function handleFileSelect(file) {
-            const maxSize = 500 * 1024 * 1024;
+            const maxSize = 25 * 1024 * 1024; // 25MB for free plan
             
             if (file.size > maxSize) {
-                showError('File too large. Maximum size is 500MB.');
+                showError('File too large. Maximum size is 25MB for best results.');
                 return;
             }
             
@@ -798,6 +799,7 @@
         function resetAll() {
             if (progressInterval) clearInterval(progressInterval);
             if (elapsedInterval) clearInterval(elapsedInterval);
+            if (pollInterval) clearInterval(pollInterval);
             
             conversionSection.style.display = 'none';
             successSection.style.display = 'none';
@@ -881,7 +883,7 @@
             startTime = Date.now();
             elapsedInterval = setInterval(updateElapsedTime, 1000);
             
-            // Animated progress
+            // Animated progress (fake until real response)
             let progress = 0;
             progressInterval = setInterval(() => {
                 if (progress < 90) {
@@ -897,34 +899,57 @@
                 }
             }, 800);
             
-            // Long-polling for conversion completion
-            fetch('${pageContext.request.contextPath}/convert', {
-                cache: 'no-store',
-                headers: { 'Cache-Control': 'no-cache' }
-            })
-            .then(res => res.json())
-            .then(data => {
-                clearInterval(progressInterval);
-                progressFill.style.width = '100%';
-                progressFill.textContent = '100%';
-                progressText.textContent = 'Conversion completed!';
-                
-                if (data.success === true) {
-                    conversionSection.style.display = 'none';
-                    successSection.style.display = 'block';
-                    if (elapsedInterval) clearInterval(elapsedInterval);
-                    showToast('✓ Conversion completed successfully');
-                } else {
-                    showError('Conversion failed. Please try again.');
+            // Poll for completion every 2 seconds
+            pollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('${pageContext.request.contextPath}/convert', {
+                        cache: 'no-store',
+                        headers: { 'Cache-Control': 'no-cache' }
+                    });
+                    const data = await response.json();
+                    
+                    console.log("Poll response:", data);
+                    
+                    // Still converting
+                    if (data.complete === false) {
+                        if (data.elapsed) {
+                            const mins = Math.floor(data.elapsed / 60);
+                            const secs = data.elapsed % 60;
+                            timeElapsed.textContent = mins > 0 ? `Elapsed: ${mins}m ${secs}s` : `Elapsed: ${secs}s`;
+                        }
+                        return;
+                    }
+                    
+                    // Conversion completed or failed
+                    clearInterval(progressInterval);
+                    clearInterval(pollInterval);
+                    
+                    if (data.success === true) {
+                        progressFill.style.width = '100%';
+                        progressFill.textContent = '100%';
+                        progressText.textContent = 'Conversion completed!';
+                        conversionSection.style.display = 'none';
+                        successSection.style.display = 'block';
+                        if (elapsedInterval) clearInterval(elapsedInterval);
+                        showToast('✓ Conversion completed successfully');
+                    } else {
+                        showError('Conversion failed. Please try again with a smaller file.');
+                        resetAll();
+                    }
+                } catch (err) {
+                    console.error('Poll error:', err);
+                }
+            }, 2000);
+            
+            // Safety timeout - stop after 35 seconds
+            setTimeout(() => {
+                if (progressInterval) clearInterval(progressInterval);
+                if (pollInterval) clearInterval(pollInterval);
+                if (!successSection.style.display === 'block') {
+                    showError('Conversion timed out. Please try again with a smaller file.');
                     resetAll();
                 }
-            })
-            .catch(err => {
-                clearInterval(progressInterval);
-                console.error('Conversion error:', err);
-                showError('Conversion failed. Please try again.');
-                resetAll();
-            });
+            }, 35000);
         }
         
         function downloadFile() {
