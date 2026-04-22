@@ -138,7 +138,7 @@
             
             <div id="successSection" class="success-message">
                 <p>✅ Conversion completed successfully!</p>
-                <button onclick="downloadFile()" class="btn-download">⬇️ Download converted video</button>
+                <button onclick="downloadAndReset()" class="btn-download">⬇️ Download converted video</button>
                 <div><button onclick="resetAll()" class="btn-reset">🔄 Convert another video</button></div>
             </div>
             
@@ -262,52 +262,40 @@
             showToast('✓ File selection cleared');
         }
         
+        // Complete reset with page reload for fresh session
+        function fullReset() {
+            // Clear session first
+            fetch('${pageContext.request.contextPath}/clear', { 
+                method: 'POST',
+                cache: 'no-store'
+            })
+            .then(() => {
+                console.log("Session cleared, reloading for fresh start");
+                // Force page reload to kill all background processes
+                window.location.reload();
+            })
+            .catch(() => {
+                window.location.reload();
+            });
+        }
+        
         function resetAll() {
             // Clear all intervals
             if (progressInterval) clearInterval(progressInterval);
             if (elapsedInterval) clearInterval(elapsedInterval);
             if (pollInterval) clearInterval(pollInterval);
             
-            // Reset UI sections
-            conversionSection.style.display = 'none';
-            successSection.style.display = 'none';
-            uploadArea.style.display = 'block';
-            fileInfoCard.style.display = 'none';
-            
-            // Reset form elements
-            convertBtn.disabled = true;
-            targetFormat.value = '';
-            formatInfo.textContent = '';
-            
-            // Reset file selection
-            selectedFile = null;
-            fileInput.value = '';
-            
-            // Reset progress display
-            progressFill.style.width = '0%';
-            progressFill.textContent = '0%';
-            progressText.textContent = 'Starting conversion...';
-            timeElapsed.textContent = 'Elapsed: 0s';
-            
-            // CRITICAL: Clear session and refresh page for completely clean state
-            fetch('${pageContext.request.contextPath}/clear', { 
-                method: 'POST',
-                cache: 'no-store'
-            })
-            .then(() => {
-                console.log("Session cleared, reloading page for fresh start");
-                showToast('✓ Ready for new conversion');
-                // Reload the page to get a completely fresh session
-                setTimeout(() => {
-                    window.location.reload();
-                }, 500);
-            })
-            .catch(() => {
-                showToast('✓ Ready for new conversion');
-                setTimeout(() => {
-                    window.location.reload();
-                }, 500);
-            });
+            // Full reset with page reload
+            fullReset();
+        }
+        
+        function downloadAndReset() {
+            // Download the file
+            window.location.href = '${pageContext.request.contextPath}/download';
+            // After download, reload the page
+            setTimeout(() => {
+                fullReset();
+            }, 2000);
         }
         
         function formatFileSize(bytes) {
@@ -323,7 +311,10 @@
         function showError(message) {
             errorMessage.textContent = message;
             errorMessage.classList.add('show');
-            setTimeout(() => errorMessage.classList.remove('show'), 5000);
+            // On error, reset everything
+            setTimeout(() => {
+                fullReset();
+            }, 3000);
         }
         
         function hideError() { errorMessage.classList.remove('show'); }
@@ -416,8 +407,7 @@
                             } else if (pollData.status === 'failed') {
                                 clearInterval(progressInterval);
                                 clearInterval(pollInterval);
-                                showError('Conversion failed. Please try again with a smaller file.');
-                                resetAll();
+                                showError('Conversion failed. Please try again.');
                             }
                         } catch (err) {
                             console.error('Poll error:', err);
@@ -425,14 +415,12 @@
                     }, 2000);
                 } else {
                     showError('Failed to start conversion');
-                    resetAll();
                 }
             })
             .catch(err => {
                 clearInterval(progressInterval);
                 console.error('Start conversion error:', err);
                 showError('Failed to start conversion: ' + err.message);
-                resetAll();
             });
             
             // Safety timeout - 35 seconds
@@ -441,13 +429,8 @@
                 if (pollInterval) clearInterval(pollInterval);
                 if (successSection.style.display !== 'block') {
                     showError('Conversion timed out. Please try again with a smaller file.');
-                    resetAll();
                 }
             }, 35000);
-        }
-        
-        function downloadFile() { 
-            window.location.href = '${pageContext.request.contextPath}/download'; 
         }
         
         convertBtn.addEventListener('click', function() {
