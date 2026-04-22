@@ -11,30 +11,11 @@ import javax.servlet.http.HttpSession;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.concurrent.ConcurrentHashMap;
 
 @WebServlet("/convert")
 public class ConvertServlet extends HttpServlet {
     
     private VideoConversionService conversionService;
-    private static final ConcurrentHashMap<String, ConversionStatus> conversionStatusMap = new ConcurrentHashMap<>();
-    
-    static class ConversionStatus {
-        boolean isComplete;
-        boolean isFailed;
-        String outputPath;
-        long fileSize;
-        String targetFormat;
-        String originalFormat;
-        String inputFileName;
-        long startTime;
-        
-        ConversionStatus() {
-            this.isComplete = false;
-            this.isFailed = false;
-            this.startTime = System.currentTimeMillis();
-        }
-    }
     
     @Override
     public void init() throws ServletException {
@@ -46,88 +27,95 @@ public class ConvertServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        HttpSession session = request.getSession();
-        String sessionId = session.getId();
+        System.out.println("=== ConvertServlet doPost STARTED ===");
         
+        HttpSession session = request.getSession();
+        
+        // Get file paths from session
         File inputFile = (File) session.getAttribute("inputFile");
         File outputFile = (File) session.getAttribute("outputFile");
         String targetFormat = (String) session.getAttribute("targetFormat");
         String originalFormat = (String) session.getAttribute("originalFormat");
-        String inputFileName = (String) session.getAttribute("inputFileName");
         
-        System.out.println("[ConvertServlet] POST received for session: " + sessionId);
+        System.out.println("Input file: " + inputFile);
+        System.out.println("Output file: " + outputFile);
+        System.out.println("Target format: " + targetFormat);
+        System.out.println("Original format: " + originalFormat);
         
         if (inputFile == null || !inputFile.exists()) {
+            System.err.println("Input file not found: " + inputFile);
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Input file not found");
             return;
         }
         
         if (targetFormat == null) {
+            System.err.println("Target format not specified");
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Target format not specified");
             return;
         }
         
-        // Same format - no conversion needed
+        // Check if conversion is needed
         if (originalFormat != null && originalFormat.equalsIgnoreCase(targetFormat)) {
-            session.setAttribute("conversionComplete", true);
+            System.out.println("Same format, no conversion needed");
+            session.setAttribute("conversionStatus", "completed");
+            session.setAttribute("conversionProgress", 100);
             session.setAttribute("convertedFile", inputFile);
-            response.sendRedirect(request.getContextPath() + "/");
+            session.setAttribute("convertedFileName", inputFile.getName());
+            session.setAttribute("convertedFileSize", inputFile.length());
+            response.setContentType("application/json");
+            PrintWriter out = response.getWriter();
+            out.print("{\"success\": true}");
+            out.flush();
             return;
         }
         
-        // Create status object
-        ConversionStatus status = new ConversionStatus();
-        status.targetFormat = targetFormat;
-        status.originalFormat = originalFormat;
-        status.inputFileName = inputFileName;
-        conversionStatusMap.put(sessionId, status);
-        
-        System.out.println("[ConvertServlet] Starting conversion for session: " + sessionId);
-        
-        final String finalSessionId = sessionId;
+        // Start conversion in background thread
+        final HttpSession finalSession = session;
         final File finalOutputFile = outputFile;
         final String finalTargetFormat = targetFormat;
         final String finalInputPath = inputFile.getAbsolutePath();
         final String finalOutputPath = outputFile.getAbsolutePath();
         
-        // Start conversion in background thread
         Thread conversionThread = new Thread(() -> {
             try {
-                System.out.println("[ConvertServlet] Conversion thread started for: " + finalSessionId);
-                long start = System.currentTimeMillis();
+                System.out.println("Starting conversion in background thread...");
+                finalSession.setAttribute("conversionStatus", "processing");
+                finalSession.setAttribute("conversionProgress", 10);
                 
                 boolean success = conversionService.convertVideo(
-                    finalInputPath, finalOutputPath, finalTargetFormat, finalSessionId);
+                    finalInputPath,
+                    finalOutputPath,
+                    finalTargetFormat,
+                    finalSession.getId()
+                );
                 
-                long elapsed = System.currentTimeMillis() - start;
-                System.out.println("[ConvertServlet] Conversion completed in " + elapsed + "ms, success=" + success + " for: " + finalSessionId);
+                System.out.println("Background conversion success: " + success);
                 
-                ConversionStatus currentStatus = conversionStatusMap.get(finalSessionId);
-                if (currentStatus != null) {
-                    if (success && finalOutputFile.exists() && finalOutputFile.length() > 0) {
-                        currentStatus.isComplete = true;
-                        currentStatus.isFailed = false;
-                        currentStatus.outputPath = finalOutputPath;
-                        currentStatus.fileSize = finalOutputFile.length();
-                        System.out.println("[ConvertServlet] Status set to COMPLETE for: " + finalSessionId);
-                    } else {
-                        currentStatus.isComplete = true;
-                        currentStatus.isFailed = true;
-                        System.out.println("[ConvertServlet] Status set to FAILED for: " + finalSessionId);
-                    }
+                if (success && finalOutputFile.exists() && finalOutputFile.length() > 0) {
+                    finalSession.setAttribute("conversionStatus", "completed");
+                    finalSession.setAttribute("conversionProgress", 100);
+                    finalSession.setAttribute("convertedFile", finalOutputFile);
+                    finalSession.setAttribute("convertedFileName", finalOutputFile.getName());
+                    finalSession.setAttribute("convertedFileSize", finalOutputFile.length());
+                    finalSession.setAttribute("conversionSuccess", true);
+                    System.out.println("Conversion completed successfully!");
+                } else {
+                    finalSession.setAttribute("conversionStatus", "failed");
+                    finalSession.setAttribute("conversionError", "Conversion failed - output file is empty or missing");
+                    finalSession.setAttribute("conversionSuccess", false);
+                    System.out.println("Conversion failed!");
                 }
             } catch (Exception e) {
-                System.err.println("[ConvertServlet] Conversion error: " + e.getMessage());
-                ConversionStatus currentStatus = conversionStatusMap.get(finalSessionId);
-                if (currentStatus != null) {
-                    currentStatus.isComplete = true;
-                    currentStatus.isFailed = true;
-                }
+                System.err.println("Background conversion error: " + e.getMessage());
+                e.printStackTrace();
+                finalSession.setAttribute("conversionStatus", "failed");
+                finalSession.setAttribute("conversionError", e.getMessage());
+                finalSession.setAttribute("conversionSuccess", false);
             }
         });
         conversionThread.start();
         
-        // Send immediate response to let client know conversion started
+        // Return immediate response that conversion started
         response.setContentType("application/json");
         PrintWriter out = response.getWriter();
         out.print("{\"started\": true}");
@@ -139,62 +127,23 @@ public class ConvertServlet extends HttpServlet {
             throws ServletException, IOException {
         
         HttpSession session = request.getSession();
-        String sessionId = session.getId();
+        Integer progress = (Integer) session.getAttribute("conversionProgress");
+        String status = (String) session.getAttribute("conversionStatus");
+        Boolean success = (Boolean) session.getAttribute("conversionSuccess");
         
-        // Get status from map
-        ConversionStatus status = conversionStatusMap.get(sessionId);
+        if (progress == null) progress = 0;
+        if (status == null) status = "pending";
+        if (success == null) success = false;
         
-        if (status == null) {
-            // No conversion found
-            response.setContentType("application/json");
-            PrintWriter out = response.getWriter();
-            out.print("{\"success\": false, \"error\": \"no_conversion\"}");
-            out.flush();
-            return;
-        }
-        
-        // Calculate elapsed time
-        long elapsed = (System.currentTimeMillis() - status.startTime) / 1000;
-        
-        if (!status.isComplete) {
-            // Still converting - return progress info
-            response.setContentType("application/json");
-            PrintWriter out = response.getWriter();
-            out.print("{\"complete\": false, \"elapsed\": " + elapsed + "}");
-            out.flush();
-            return;
-        }
-        
-        // Conversion is complete - return result
         response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
         
-        if (!status.isFailed && status.outputPath != null) {
-            File outputFile = new File(status.outputPath);
-            if (outputFile.exists()) {
-                session.setAttribute("convertedFile", outputFile);
-                session.setAttribute("convertedFileSize", status.fileSize);
-                session.setAttribute("convertedFileName", outputFile.getName());
-                session.setAttribute("targetFormat", status.targetFormat);
-                session.setAttribute("originalFormat", status.originalFormat);
-                session.setAttribute("inputFileName", status.inputFileName);
-                session.setAttribute("conversionComplete", true);
-                
-                System.out.println("[ConvertServlet] Returning SUCCESS for session: " + sessionId);
-                out.print("{\"success\": true, \"elapsed\": " + elapsed + "}");
-            } else {
-                out.print("{\"success\": false, \"error\": \"file_not_found\"}");
-            }
-        } else {
-            out.print("{\"success\": false, \"error\": \"conversion_failed\"}");
-        }
-        
+        String json = String.format("{\"progress\": %d, \"status\": \"%s\", \"success\": %s}", 
+            progress, status, success);
+        out.print(json);
         out.flush();
         
-        // Clean up after 5 seconds
-        new Thread(() -> {
-            try { Thread.sleep(5000); } catch (InterruptedException e) {}
-            conversionStatusMap.remove(sessionId);
-        }).start();
+        System.out.println("GET /convert - returning: {\"progress\": " + progress + ", \"status\": \"" + status + "\", \"success\": " + success + "}");
     }
 }
