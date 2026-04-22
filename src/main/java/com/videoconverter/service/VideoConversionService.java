@@ -7,62 +7,87 @@ import java.util.concurrent.TimeUnit;
 
 public class VideoConversionService {
     
-    private static final int CONVERSION_TIMEOUT_SECONDS = 20; // 20 seconds max
+    private static final int CONVERSION_TIMEOUT_SECONDS = 25; // 25 seconds max
     
     public boolean convertVideo(String inputPath, String outputPath, String targetFormat, String sessionId) {
+        
+        System.out.println("=== convertVideo STARTED for session: " + sessionId);
+        System.out.println("Input: " + inputPath);
+        System.out.println("Output: " + outputPath);
+        System.out.println("Target format: " + targetFormat);
         
         File outputFile = new File(outputPath);
         File outputDir = outputFile.getParentFile();
         if (outputDir != null && !outputDir.exists()) {
-            outputDir.mkdirs();
+            boolean created = outputDir.mkdirs();
+            System.out.println("Created output directory: " + outputDir.getAbsolutePath() + " - " + created);
         }
         
         File inputFile = new File(inputPath);
         if (!inputFile.exists()) {
+            System.err.println("Input file does not exist: " + inputPath);
             return false;
         }
+        
+        System.out.println("Input file size: " + inputFile.length() + " bytes");
         
         String[] command = buildFFmpegCommand(inputPath, outputPath, targetFormat);
         
         if (command == null) {
+            System.err.println("No command built for format: " + targetFormat);
             return false;
         }
         
-        // Add timeout to FFmpeg command
-        String[] commandWithTimeout = new String[command.length + 2];
-        commandWithTimeout[0] = "timeout";
-        commandWithTimeout[1] = String.valueOf(CONVERSION_TIMEOUT_SECONDS);
-        System.arraycopy(command, 0, commandWithTimeout, 2, command.length);
+        System.out.println("FFmpeg command: " + String.join(" ", command));
         
-        ProcessBuilder processBuilder = new ProcessBuilder(commandWithTimeout);
+        ProcessBuilder processBuilder = new ProcessBuilder(command);
         processBuilder.redirectErrorStream(true);
         
         try {
             Process process = processBuilder.start();
             
-            // Read output
+            // Read FFmpeg output for debugging
+            StringBuilder ffmpegOutput = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                while (reader.readLine() != null) {
-                    // consume output
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    ffmpegOutput.append(line).append("\n");
+                    System.out.println("FFmpeg [" + sessionId + "]: " + line);
                 }
             }
             
-            boolean finished = process.waitFor(CONVERSION_TIMEOUT_SECONDS + 5, TimeUnit.SECONDS);
+            boolean finished = process.waitFor(CONVERSION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             int exitCode = process.exitValue();
+            
+            System.out.println("FFmpeg exit code: " + exitCode);
+            System.out.println("FFmpeg finished in time: " + finished);
             
             if (!finished) {
                 process.destroyForcibly();
+                System.err.println("FFmpeg timed out after " + CONVERSION_TIMEOUT_SECONDS + " seconds");
                 return false;
             }
             
-            // timeout exit code 124 means timed out
-            if (exitCode == 124) {
-                return false;
+            // Check if output file exists and has content
+            boolean fileExists = outputFile.exists();
+            long fileSize = fileExists ? outputFile.length() : 0;
+            
+            System.out.println("Output file exists: " + fileExists);
+            System.out.println("Output file path: " + outputPath);
+            System.out.println("Output file size: " + fileSize + " bytes");
+            
+            boolean success = exitCode == 0 && fileExists && fileSize > 0;
+            System.out.println("Conversion success: " + success);
+            
+            if (!success && exitCode != 0) {
+                System.err.println("FFmpeg error output: " + ffmpegOutput.toString());
             }
             
-            return exitCode == 0 && outputFile.exists() && outputFile.length() > 0;
+            return success;
             
         } catch (Exception e) {
+            System.err.println("FFmpeg exception: " + e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }
@@ -71,15 +96,15 @@ public class VideoConversionService {
         
         String formatLower = format.toLowerCase();
         
-        // EXTREME FAST SETTINGS - low quality but completes in <20 seconds
+        // FAST SETTINGS - completes in <25 seconds
         switch (formatLower) {
             case "mp4":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "libx264", "-preset", "ultrafast",
-                    "-crf", "45",
-                    "-vf", "scale=240:-2,fps=8",
-                    "-c:a", "aac", "-b:a", "24k",
+                    "-crf", "40",
+                    "-vf", "scale=320:-2,fps=10",
+                    "-c:a", "aac", "-b:a", "32k",
                     "-movflags", "+faststart",
                     "-y", outputPath
                 };
@@ -88,9 +113,9 @@ public class VideoConversionService {
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "libx264", "-preset", "ultrafast",
-                    "-crf", "45",
-                    "-vf", "scale=240:-2,fps=8",
-                    "-c:a", "aac", "-b:a", "24k",
+                    "-crf", "40",
+                    "-vf", "scale=320:-2,fps=10",
+                    "-c:a", "aac", "-b:a", "32k",
                     "-y", outputPath
                 };
                 
@@ -98,9 +123,9 @@ public class VideoConversionService {
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "libx264", "-preset", "ultrafast",
-                    "-crf", "45",
-                    "-vf", "scale=240:-2,fps=8",
-                    "-c:a", "aac", "-b:a", "24k",
+                    "-crf", "40",
+                    "-vf", "scale=320:-2,fps=10",
+                    "-c:a", "aac", "-b:a", "32k",
                     "-y", outputPath
                 };
                 
@@ -108,9 +133,9 @@ public class VideoConversionService {
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "libx264", "-preset", "ultrafast",
-                    "-crf", "45",
-                    "-vf", "scale=240:-2,fps=8",
-                    "-c:a", "aac", "-b:a", "24k",
+                    "-crf", "40",
+                    "-vf", "scale=320:-2,fps=10",
+                    "-c:a", "aac", "-b:a", "32k",
                     "-max_muxing_queue_size", "1024",
                     "-y", outputPath
                 };
@@ -119,16 +144,16 @@ public class VideoConversionService {
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "libvpx", "-deadline", "realtime",
-                    "-crf", "63",
-                    "-vf", "scale=240:-2,fps=6",
-                    "-c:a", "libvorbis", "-b:a", "24k",
+                    "-crf", "50",
+                    "-vf", "scale=320:-2,fps=8",
+                    "-c:a", "libvorbis", "-b:a", "32k",
                     "-y", outputPath
                 };
                 
             case "gif":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-vf", "fps=5,scale=240:-1:flags=lanczos",
+                    "-vf", "fps=6,scale=320:-1:flags=lanczos",
                     "-c:v", "gif",
                     "-y", outputPath
                 };
@@ -136,8 +161,8 @@ public class VideoConversionService {
             case "flv":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
-                    "-c:v", "flv", "-c:a", "mp3", "-b:a", "24k",
-                    "-vf", "scale=240:-2,fps=8",
+                    "-c:v", "flv", "-c:a", "mp3", "-b:a", "32k",
+                    "-vf", "scale=320:-2,fps=10",
                     "-y", outputPath
                 };
                 
@@ -145,8 +170,17 @@ public class VideoConversionService {
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "h263", "-c:a", "aac",
-                    "-ac", "1", "-b:v", "64k", "-b:a", "24k",
-                    "-vf", "scale=176:144,fps=8",
+                    "-ac", "1", "-b:v", "64k", "-b:a", "32k",
+                    "-vf", "scale=176:144,fps=10",
+                    "-y", outputPath
+                };
+                
+            case "mpg":
+            case "mpeg":
+                return new String[]{
+                    "ffmpeg", "-i", inputPath,
+                    "-c:v", "mpeg2video", "-c:a", "mp2", "-b:a", "32k",
+                    "-vf", "scale=320:-2,fps=10",
                     "-y", outputPath
                 };
                 

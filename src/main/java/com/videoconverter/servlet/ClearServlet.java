@@ -17,45 +17,34 @@ public class ClearServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        // DO NOT KILL FFMPEG PROCESSES - let them finish naturally
-        // Killing them causes more problems
+        HttpSession session = request.getSession(false);
         
-        HttpSession oldSession = request.getSession(false);
-        
-        if (oldSession != null) {
-            String sessionId = oldSession.getId();
+        if (session != null) {
+            String sessionId = session.getId();
             
-            // Clean up old files but don't kill running processes
+            // Clean up files for this session
             FileUtil.cleanupSessionFiles(sessionId);
             
-            // Clear ALL session attributes
-            try {
-                oldSession.removeAttribute("inputFile");
-                oldSession.removeAttribute("outputFile");
-                oldSession.removeAttribute("convertedFile");
-                oldSession.removeAttribute("inputFileName");
-                oldSession.removeAttribute("originalFormat");
-                oldSession.removeAttribute("targetFormat");
-                oldSession.removeAttribute("conversionStatus");
-                oldSession.removeAttribute("conversionProgress");
-                oldSession.removeAttribute("convertedFileName");
-                oldSession.removeAttribute("convertedFileSize");
-                oldSession.removeAttribute("uploadSuccess");
-                oldSession.removeAttribute("conversionComplete");
-                oldSession.removeAttribute("conversionSuccess");
-                oldSession.removeAttribute("conversionError");
-                oldSession.removeAttribute("uniqueId");
-                oldSession.removeAttribute("metadata");
-                oldSession.removeAttribute("fileSize");
-                
-                // IMPORTANT: Don't invalidate the session while FFmpeg is running!
-                // Just clear attributes, keep session alive
-                
-            } catch (IllegalStateException e) {
-                System.out.println("Session already invalidated: " + sessionId);
-            }
+            // Clear all session attributes but DON'T invalidate
+            session.removeAttribute("inputFile");
+            session.removeAttribute("outputFile");
+            session.removeAttribute("convertedFile");
+            session.removeAttribute("inputFileName");
+            session.removeAttribute("originalFormat");
+            session.removeAttribute("targetFormat");
+            session.removeAttribute("conversionStatus");
+            session.removeAttribute("conversionProgress");
+            session.removeAttribute("convertedFileName");
+            session.removeAttribute("convertedFileSize");
+            session.removeAttribute("uploadSuccess");
+            session.removeAttribute("conversionComplete");
+            session.removeAttribute("conversionSuccess");
+            session.removeAttribute("conversionError");
+            session.removeAttribute("uniqueId");
+            session.removeAttribute("metadata");
+            session.removeAttribute("fileSize");
             
-            System.out.println("Session attributes cleared for: " + sessionId);
+            System.out.println("Session cleared for: " + sessionId);
         }
         
         response.setContentType("application/json");
