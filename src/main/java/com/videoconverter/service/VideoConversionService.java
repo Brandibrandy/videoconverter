@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 public class VideoConversionService {
     
-    private static final int CONVERSION_TIMEOUT_SECONDS = 25; // 25 seconds max
+    private static final int CONVERSION_TIMEOUT_SECONDS = 25;
     
     public boolean convertVideo(String inputPath, String outputPath, String targetFormat, String sessionId) {
         
@@ -19,8 +19,7 @@ public class VideoConversionService {
         File outputFile = new File(outputPath);
         File outputDir = outputFile.getParentFile();
         if (outputDir != null && !outputDir.exists()) {
-            boolean created = outputDir.mkdirs();
-            System.out.println("Created output directory: " + outputDir.getAbsolutePath() + " - " + created);
+            outputDir.mkdirs();
         }
         
         File inputFile = new File(inputPath);
@@ -46,7 +45,6 @@ public class VideoConversionService {
         try {
             Process process = processBuilder.start();
             
-            // Read FFmpeg output for debugging
             StringBuilder ffmpegOutput = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 String line;
@@ -68,7 +66,6 @@ public class VideoConversionService {
                 return false;
             }
             
-            // Check if output file exists and has content
             boolean fileExists = outputFile.exists();
             long fileSize = fileExists ? outputFile.length() : 0;
             
@@ -96,7 +93,7 @@ public class VideoConversionService {
         
         String formatLower = format.toLowerCase();
         
-        // FAST SETTINGS - completes in <25 seconds
+        // Common buffer size fix for all formats
         switch (formatLower) {
             case "mp4":
                 return new String[]{
@@ -106,6 +103,7 @@ public class VideoConversionService {
                     "-vf", "scale=320:-2,fps=10",
                     "-c:a", "aac", "-b:a", "32k",
                     "-movflags", "+faststart",
+                    "-max_muxing_queue_size", "1024",
                     "-y", outputPath
                 };
                 
@@ -116,6 +114,7 @@ public class VideoConversionService {
                     "-crf", "40",
                     "-vf", "scale=320:-2,fps=10",
                     "-c:a", "aac", "-b:a", "32k",
+                    "-max_muxing_queue_size", "1024",
                     "-y", outputPath
                 };
                 
@@ -126,6 +125,7 @@ public class VideoConversionService {
                     "-crf", "40",
                     "-vf", "scale=320:-2,fps=10",
                     "-c:a", "aac", "-b:a", "32k",
+                    "-max_muxing_queue_size", "1024",
                     "-y", outputPath
                 };
                 
@@ -141,20 +141,22 @@ public class VideoConversionService {
                 };
                 
             case "webm":
-    return new String[]{
-        "ffmpeg", "-i", inputPath,
-        "-c:v", "libvpx", "-deadline", "realtime",
-        "-crf", "50",
-        "-vf", "scale=320:-2,fps=8",
-        "-c:a", "opus", "-b:a", "32k",  // Change libvorbis to opus
-        "-y", outputPath
-    };
+                return new String[]{
+                    "ffmpeg", "-i", inputPath,
+                    "-c:v", "libvpx", "-deadline", "realtime",
+                    "-crf", "50",
+                    "-vf", "scale=320:-2,fps=8",
+                    "-c:a", "libopus", "-b:a", "32k",
+                    "-max_muxing_queue_size", "1024",
+                    "-y", outputPath
+                };
                 
             case "gif":
                 return new String[]{
                     "ffmpeg", "-i", inputPath,
                     "-vf", "fps=6,scale=320:-1:flags=lanczos",
                     "-c:v", "gif",
+                    "-max_muxing_queue_size", "1024",
                     "-y", outputPath
                 };
                 
@@ -163,6 +165,7 @@ public class VideoConversionService {
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "flv", "-c:a", "mp3", "-b:a", "32k",
                     "-vf", "scale=320:-2,fps=10",
+                    "-max_muxing_queue_size", "1024",
                     "-y", outputPath
                 };
                 
@@ -172,6 +175,7 @@ public class VideoConversionService {
                     "-c:v", "h263", "-c:a", "aac",
                     "-ac", "1", "-b:v", "64k", "-b:a", "32k",
                     "-vf", "scale=176:144,fps=10",
+                    "-max_muxing_queue_size", "1024",
                     "-y", outputPath
                 };
                 
@@ -181,6 +185,7 @@ public class VideoConversionService {
                     "ffmpeg", "-i", inputPath,
                     "-c:v", "mpeg2video", "-c:a", "mp2", "-b:a", "32k",
                     "-vf", "scale=320:-2,fps=10",
+                    "-max_muxing_queue_size", "1024",
                     "-y", outputPath
                 };
                 
