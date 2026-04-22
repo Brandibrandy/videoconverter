@@ -17,35 +17,48 @@ public class ClearServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        HttpSession session = request.getSession();
-        String sessionId = session.getId();
+        HttpSession oldSession = request.getSession(false);
         
-        // Clean up all files for this session
-        FileUtil.cleanupSessionFiles(sessionId);
+        if (oldSession != null) {
+            String sessionId = oldSession.getId();
+            
+            // Clean up all files for this session
+            FileUtil.cleanupSessionFiles(sessionId);
+            
+            // Clear ALL session attributes
+            oldSession.removeAttribute("inputFile");
+            oldSession.removeAttribute("outputFile");
+            oldSession.removeAttribute("convertedFile");
+            oldSession.removeAttribute("inputFileName");
+            oldSession.removeAttribute("originalFormat");
+            oldSession.removeAttribute("targetFormat");
+            oldSession.removeAttribute("conversionStatus");
+            oldSession.removeAttribute("conversionProgress");
+            oldSession.removeAttribute("convertedFileName");
+            oldSession.removeAttribute("convertedFileSize");
+            oldSession.removeAttribute("uploadSuccess");
+            oldSession.removeAttribute("conversionComplete");
+            oldSession.removeAttribute("conversionSuccess");
+            oldSession.removeAttribute("conversionError");
+            oldSession.removeAttribute("uniqueId");
+            oldSession.removeAttribute("metadata");
+            oldSession.removeAttribute("fileSize");
+            
+            // Invalidate the old session to kill any background threads
+            oldSession.invalidate();
+            
+            System.out.println("Old session invalidated: " + sessionId);
+        }
         
-        // Clear ALL session attributes
-        session.removeAttribute("inputFile");
-        session.removeAttribute("outputFile");
-        session.removeAttribute("convertedFile");
-        session.removeAttribute("inputFileName");
-        session.removeAttribute("originalFormat");
-        session.removeAttribute("targetFormat");
-        session.removeAttribute("conversionStatus");
-        session.removeAttribute("conversionProgress");
-        session.removeAttribute("convertedFileName");
-        session.removeAttribute("convertedFileSize");
-        session.removeAttribute("uploadSuccess");
-        session.removeAttribute("conversionComplete");
-        session.removeAttribute("conversionSuccess");
-        session.removeAttribute("conversionError");
-        session.removeAttribute("uniqueId");
-        session.removeAttribute("metadata");
-        session.removeAttribute("fileSize");
+        // Create a NEW session for fresh start
+        HttpSession newSession = request.getSession(true);
+        String newSessionId = newSession.getId();
         
-        System.out.println("Session cleared for: " + sessionId);
+        System.out.println("New session created: " + newSessionId);
         
         response.setContentType("application/json");
-        response.getWriter().print("{\"success\": true, \"message\": \"Session cleared\"}");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().print("{\"success\": true, \"message\": \"Session cleared\", \"newSessionId\": \"" + newSessionId + "\"}");
         response.getWriter().flush();
     }
     

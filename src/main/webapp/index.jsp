@@ -289,17 +289,24 @@
             progressText.textContent = 'Starting conversion...';
             timeElapsed.textContent = 'Elapsed: 0s';
             
-            // Clear session via AJAX to ensure clean state
+            // CRITICAL: Clear session and refresh page for completely clean state
             fetch('${pageContext.request.contextPath}/clear', { 
                 method: 'POST',
                 cache: 'no-store'
             })
             .then(() => {
-                console.log("Session cleared successfully");
+                console.log("Session cleared, reloading page for fresh start");
                 showToast('✓ Ready for new conversion');
+                // Reload the page to get a completely fresh session
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
             })
             .catch(() => {
                 showToast('✓ Ready for new conversion');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
             });
         }
         
