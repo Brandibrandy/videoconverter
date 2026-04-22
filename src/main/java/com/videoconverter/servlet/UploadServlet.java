@@ -20,8 +20,8 @@ import java.util.UUID;
 @WebServlet("/upload")
 public class UploadServlet extends HttpServlet {
     
-    private static final int MAX_FILE_SIZE = 500 * 1024 * 1024; // 500MB
-    private static final int MEMORY_THRESHOLD = 10 * 1024 * 1024; // 10MB
+    private static final int MAX_FILE_SIZE = 500 * 1024 * 1024;
+    private static final int MEMORY_THRESHOLD = 10 * 1024 * 1024;
     
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
@@ -30,13 +30,11 @@ public class UploadServlet extends HttpServlet {
         HttpSession session = request.getSession();
         String sessionId = session.getId();
         
-        // Check if request contains multipart content
         if (!ServletFileUpload.isMultipartContent(request)) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Request is not multipart");
             return;
         }
         
-        // Configure upload settings
         DiskFileItemFactory factory = new DiskFileItemFactory();
         factory.setSizeThreshold(MEMORY_THRESHOLD);
         factory.setRepository(FileUtil.getTempDirectory());
@@ -46,7 +44,6 @@ public class UploadServlet extends HttpServlet {
         upload.setSizeMax(MAX_FILE_SIZE);
         
         try {
-            // Parse request
             List<FileItem> formItems = upload.parseRequest(request);
             String targetFormat = null;
             FileItem uploadedFile = null;
@@ -66,13 +63,6 @@ public class UploadServlet extends HttpServlet {
                 return;
             }
             
-            // Validate target format
-            if (targetFormat == null || targetFormat.isEmpty()) {
-                response.sendError(HttpServletResponse.SC_BAD_REQUEST, "No target format selected");
-                return;
-            }
-            
-            // Validate file type
             String fileName = new File(uploadedFile.getName()).getName();
             String originalFormat = FileUtil.getFileExtension(fileName).toLowerCase();
             
@@ -82,38 +72,22 @@ public class UploadServlet extends HttpServlet {
                 return;
             }
             
-            if (!FFmpegUtil.isSupportedOutputFormat(targetFormat)) {
-                response.sendError(HttpServletResponse.SC_BAD_REQUEST, 
-                    "Unsupported output format: " + targetFormat);
-                return;
-            }
-            
-            // Generate unique filenames
             String uniqueId = UUID.randomUUID().toString();
             String inputFileName = uniqueId + "_original." + originalFormat;
             String outputFileName = uniqueId + "_converted." + targetFormat;
             
-            // Get directories (they will be created automatically)
             File uploadDir = FileUtil.getUploadDirectory(sessionId);
             File convertedDir = FileUtil.getConvertedDirectory(sessionId);
             
             File inputFile = new File(uploadDir, inputFileName);
             File outputFile = new File(convertedDir, outputFileName);
             
-            // CRITICAL: Ensure output directory exists before conversion
             if (!convertedDir.exists()) {
-                boolean created = convertedDir.mkdirs();
-                System.out.println("Created converted directory: " + convertedDir.getAbsolutePath() + " - Success: " + created);
+                convertedDir.mkdirs();
             }
             
-            // Save uploaded file
             uploadedFile.write(inputFile);
-            System.out.println("File uploaded successfully to: " + inputFile.getAbsolutePath());
-            System.out.println("Output will be saved to: " + outputFile.getAbsolutePath());
-            System.out.println("File size: " + uploadedFile.getSize() + " bytes");
-            System.out.println("Target format: " + targetFormat);
             
-            // Store file info in session
             session.setAttribute("inputFile", inputFile);
             session.setAttribute("outputFile", outputFile);
             session.setAttribute("inputFileName", fileName);
@@ -122,20 +96,18 @@ public class UploadServlet extends HttpServlet {
             session.setAttribute("fileSize", uploadedFile.getSize());
             session.setAttribute("uniqueId", uniqueId);
             
-            // Get video metadata (optional, catch error if fails)
             try {
                 String metadata = FFmpegUtil.getVideoMetadata(inputFile.getAbsolutePath());
                 session.setAttribute("metadata", metadata);
             } catch (Exception e) {
-                System.out.println("Could not get metadata: " + e.getMessage());
+                // Ignore metadata errors
             }
             
-            // Clean up temporary files from previous conversions
             FileUtil.cleanupOldFiles(sessionId);
-            
-            // Redirect to convert-status page
             session.setAttribute("uploadSuccess", true);
-            response.sendRedirect(request.getContextPath() + "/convert-status.jsp");
+            
+            // IMPORTANT: Redirect back to index.jsp (not convert-status.jsp)
+            response.sendRedirect(request.getContextPath() + "/");
             
         } catch (Exception e) {
             e.printStackTrace();

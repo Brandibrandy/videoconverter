@@ -67,7 +67,7 @@ public class ConvertServlet extends HttpServlet {
         if (originalFormat != null && originalFormat.equalsIgnoreCase(targetFormat)) {
             session.setAttribute("conversionComplete", true);
             session.setAttribute("convertedFile", inputFile);
-            response.sendRedirect(request.getContextPath() + "/download.jsp");
+            response.sendRedirect(request.getContextPath() + "/");
             return;
         }
         
@@ -112,8 +112,8 @@ public class ConvertServlet extends HttpServlet {
         });
         conversionThread.start();
         
-        // Redirect to status page
-        response.sendRedirect(request.getContextPath() + "/convert-status.jsp");
+        // Redirect to index page
+        response.sendRedirect(request.getContextPath() + "/");
     }
     
     @Override
