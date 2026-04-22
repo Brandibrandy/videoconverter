@@ -138,7 +138,7 @@
             
             <div id="successSection" class="success-message">
                 <p>✅ Conversion completed successfully!</p>
-                <button onclick="downloadAndReset()" class="btn-download">⬇️ Download converted video</button>
+                <button onclick="downloadFile()" class="btn-download">⬇️ Download converted video</button>
                 <div><button onclick="resetAll()" class="btn-reset">🔄 Convert another video</button></div>
             </div>
             
@@ -271,7 +271,6 @@
             })
             .then(() => {
                 console.log("Session cleared, reloading for fresh start");
-                // Force page reload to kill all background processes
                 window.location.reload();
             })
             .catch(() => {
@@ -289,13 +288,8 @@
             fullReset();
         }
         
-        function downloadAndReset() {
-            // Download the file
+        function downloadFile() {
             window.location.href = '${pageContext.request.contextPath}/download';
-            // After download, reload the page
-            setTimeout(() => {
-                fullReset();
-            }, 2000);
         }
         
         function formatFileSize(bytes) {
@@ -311,10 +305,8 @@
         function showError(message) {
             errorMessage.textContent = message;
             errorMessage.classList.add('show');
-            // On error, reset everything
-            setTimeout(() => {
-                fullReset();
-            }, 3000);
+            // DO NOT auto reset - let user click "Convert another video" manually
+            // Just show the error and keep the UI as is
         }
         
         function hideError() { errorMessage.classList.remove('show'); }
@@ -407,7 +399,7 @@
                             } else if (pollData.status === 'failed') {
                                 clearInterval(progressInterval);
                                 clearInterval(pollInterval);
-                                showError('Conversion failed. Please try again.');
+                                showError('Conversion failed. Please click "Convert another video" to try again.');
                             }
                         } catch (err) {
                             console.error('Poll error:', err);
@@ -428,7 +420,7 @@
                 if (progressInterval) clearInterval(progressInterval);
                 if (pollInterval) clearInterval(pollInterval);
                 if (successSection.style.display !== 'block') {
-                    showError('Conversion timed out. Please try again with a smaller file.');
+                    showError('Conversion timed out. Please click "Convert another video" to try again.');
                 }
             }, 35000);
         }
