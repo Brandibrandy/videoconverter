@@ -17,7 +17,7 @@
     <title>Video Converter - Convert Any Video Format Online Free</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; color: #333; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #cad4ff 0%, #958e9c 100%); min-height: 100vh; color: #333; }
         .container { max-width: 700px; margin: 0 auto; padding: 20px; }
         .header { text-align: center; padding: 30px 20px; color: white; }
         .header h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin-bottom: 10px; }
@@ -396,7 +396,7 @@
                             } else if (pollData.status === 'failed') {
                                 clearInterval(progressInterval);
                                 clearInterval(pollInterval);
-                                showError('Conversion failed. "change file above" to try again.');
+                                showError('Conversion failed. Refresh your page or try a new Video.');
                             }
                         } catch (err) {
                             console.error('Poll error:', err);
@@ -417,7 +417,7 @@
                 if (progressInterval) clearInterval(progressInterval);
                 if (pollInterval) clearInterval(pollInterval);
                 if (successSection.style.display !== 'block') {
-                    showError('Conversion timed out. "change file above" to try again.');
+                    showError('Conversion timed out. Refresh your page or try a new video');
                 }
             }, 35000);
         }
