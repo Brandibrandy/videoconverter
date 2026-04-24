@@ -94,7 +94,7 @@
             <div id="uploadArea" class="upload-area">
                 <div class="upload-icon">📁</div>
                 <h3>Click or drag & drop to upload</h3>
-                <p>MP4, MOV, AVI, MKV, WEBM, FLV, 3GP, MPG (Max 25MB recommended)</p>
+                <p>MP4, MOV, AVI, MKV, FLV, 3GP, MPG (Max 25MB recommended)</p>
                 <input type="file" name="videoFile" id="fileInput" accept="video/*">
             </div>
             
@@ -118,7 +118,6 @@
                     <option value="mov">MOV — Apple QuickTime</option>
                     <option value="avi">AVI — Windows legacy</option>
                     <option value="mkv">MKV — High quality</option>
-                    <option value="webm">WEBM — Web optimized</option>
                     <option value="gif">GIF — Animated image</option>
                     <option value="flv">FLV — Flash video</option>
                     <option value="3gp">3GP — Mobile devices</option>
@@ -149,7 +148,6 @@
                     <span class="badge" onclick="selectFormat('mov')">MOV</span>
                     <span class="badge" onclick="selectFormat('avi')">AVI</span>
                     <span class="badge" onclick="selectFormat('mkv')">MKV</span>
-                    <span class="badge" onclick="selectFormat('webm')">WEBM</span>
                     <span class="badge" onclick="selectFormat('gif')">GIF</span>
                     <span class="badge" onclick="selectFormat('flv')">FLV</span>
                     <span class="badge" onclick="selectFormat('3gp')">3GP</span>
@@ -197,7 +195,6 @@
             'mov': 'QuickTime — Native Apple format',
             'avi': 'Audio Video Interleave — Legacy Windows format',
             'mkv': 'Matroska — Supports multiple audio/subtitle tracks',
-            'webm': 'WebM — Optimized for web streaming',
             'gif': 'GIF — Animated image (lower quality)',
             'flv': 'Flash Video — Legacy web format',
             '3gp': '3GPP — For mobile devices',
