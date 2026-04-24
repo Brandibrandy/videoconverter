@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<footer style="background: #2d3748; color: #cbd5e0; padding: 30px 20px 20px; margin-top: 50px;">
+<footer style="background: #a5a5a6; color: #cbd5e0; padding: 30px 20px 20px; margin-top: 50px;">
     <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px;">
         <div>
             <h4 style="color: white; margin-bottom: 15px;">🎥 Video Converter</h4>

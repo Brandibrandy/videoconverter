@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<% response.sendRedirect(request.getContextPath() + "/convertvideo"); %>
 <%
     // Clear any previous session attributes for fresh start
     session.removeAttribute("uploadSuccess");
@@ -14,10 +15,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <meta name="theme-color" content="#667eea">
-    <title>Video Converter - Convert Any Video Format Online Free</title>
+    <title>Convert Any Video Format Online Free</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #cad4ff 0%, #958e9c 100%); min-height: 100vh; color: #333; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #ffffff 0%, #c7c7c7 100%); min-height: 100vh; color: #333; }
         .container { max-width: 700px; margin: 0 auto; padding: 20px; }
         .header { text-align: center; padding: 30px 20px; color: white; }
         .header h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin-bottom: 10px; }
@@ -87,7 +88,7 @@
     <div class="container">
         <div class="header">
             <h1>🎥 Video Converter</h1>
-            <p>Convert any video format — fast, free, and secure</p>
+            <p>Convert any video format faster, free, and secure</p>
         </div>
         
         <div class="main-card">
@@ -111,17 +112,17 @@
             </div>
             
             <div class="format-section">
-                <label>🎯 Convert to</label>
+                <label>🎯 Convert video form to</label>
                 <select id="targetFormat" class="format-select" required>
                     <option value="">Select format...</option>
-                    <option value="mp4">MP4 — Most compatible</option>
-                    <option value="mov">MOV — Apple QuickTime</option>
-                    <option value="avi">AVI — Windows legacy</option>
-                    <option value="mkv">MKV — High quality</option>
-                    <option value="gif">GIF — Animated image</option>
-                    <option value="flv">FLV — Flash video</option>
-                    <option value="3gp">3GP — Mobile devices</option>
-                    <option value="mpg">MPG — MPEG format</option>
+                    <option value="mp4">MP4 (Most compatible)</option>
+                    <option value="mov">MOV (Apple QuickTime)</option>
+                    <option value="avi">AVI (Windows legacy)</option>
+                    <option value="mkv">MKV (High quality)</option>
+                    <option value="gif">GIF (Animated image)</option>
+                    <option value="flv">FLV (Flash video)</option>
+                    <option value="3gp">3GP (Mobile devices)</option>
+                    <option value="mpg">MPG (MPEG format)</option>
                 </select>
                 <div class="format-info" id="formatInfo"></div>
             </div>
@@ -191,14 +192,14 @@
         let pollInterval = null;
         
         const formatDescriptions = {
-            'mp4': 'MPEG-4 — Best compatibility across all devices',
-            'mov': 'QuickTime — Native Apple format',
-            'avi': 'Audio Video Interleave — Legacy Windows format',
-            'mkv': 'Matroska — Supports multiple audio/subtitle tracks',
-            'gif': 'GIF — Animated image (lower quality)',
-            'flv': 'Flash Video — Legacy web format',
-            '3gp': '3GPP — For mobile devices',
-            'mpg': 'MPEG — Standard for video CDs'
+            'mp4': 'MPEG-4 (Best compatibility across all devices)',
+            'mov': 'QuickTime (Native Apple format)',
+            'avi': 'Audio Video Interleave (Legacy Windows format)',
+            'mkv': 'Matroska (Supports multiple audio/subtitle tracks)',
+            'gif': 'GIF (Animated image)',
+            'flv': 'Flash Video (Legacy web format)',
+            '3gp': '3GPP (For mobile devices)',
+            'mpg': 'MPEG (Standard for video CDs)'
         };
         
         function selectFormat(format) {
