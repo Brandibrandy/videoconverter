@@ -20,7 +20,6 @@
     <servlet-mapping>
         <servlet-name>Home</servlet-name>
         <url-pattern>/convertvideo</url-pattern>
-        <url-pattern>/</url-pattern>
     </servlet-mapping>
     
     <servlet>
