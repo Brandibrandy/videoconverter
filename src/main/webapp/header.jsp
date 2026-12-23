@@ -1,19 +1,21 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<nav style="background: rgba(255,255,255,0.95); box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000;">
-    <div style="max-width: 1200px; margin: 0 auto; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 1.6rem;">🎥</span>
-            <a href="${pageContext.request.contextPath}/convertvideo" style="text-decoration: none;">
-                <span style="font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: bold; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
-                    Video Converter
-                </span>
-            </a>
-        </div>
-        <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-            <a href="${pageContext.request.contextPath}/convertvideo" style="text-decoration: none; color: #666; font-size: 0.9rem;">Home</a>
-            <a href="${pageContext.request.contextPath}/about" style="text-decoration: none; color: #666; font-size: 0.9rem;">About</a>
-            <a href="${pageContext.request.contextPath}/faq" style="text-decoration: none; color: #666; font-size: 0.9rem;">FAQ</a>
-            <a href="${pageContext.request.contextPath}/contact" style="text-decoration: none; color: #666; font-size: 0.9rem;">Contact</a>
+<nav class="site-nav" aria-label="Primary navigation">
+    <div class="site-nav-inner">
+        <a class="site-brand" href="${pageContext.request.contextPath}/" aria-label="Video Converter home">
+            <svg class="icon site-brand-icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#video"></use></svg>
+            <span>Video Converter</span>
+        </a>
+        <button type="button" class="site-nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="site-nav-links">
+            <svg class="icon menu-open-icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#menu"></use></svg>
+            <svg class="icon menu-close-icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#close"></use></svg>
+        </button>
+        <div class="site-nav-links" id="site-nav-links">
+            <a href="${pageContext.request.contextPath}/">Home</a>
+            <a href="${pageContext.request.contextPath}/about">About</a>
+            <a href="${pageContext.request.contextPath}/faq">FAQ</a>
+            <a href="${pageContext.request.contextPath}/contact">Contact</a>
         </div>
     </div>
 </nav>
+<script defer src="${pageContext.request.contextPath}/assets/site-notifications.js"></script>
+<script defer src="${pageContext.request.contextPath}/assets/site-navigation.js"></script>

@@ -103,6 +103,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/site.css">
 </head>
 <body>
     <jsp:include page="header.jsp" />
@@ -112,7 +113,7 @@
             <h1>About Video Converter</h1>
             
             <div class="section">
-                <p>Welcome to Video Converter - your trusted online tool for converting video files between different formats. We provide a fast, secure, and completely free service that works right in your browser.</p>
+                <p>Video Converter is a browser-based tool for converting video files between supported formats. Choose a video, select an output format, and download the result when conversion finishes.</p>
             </div>
             
             <div class="features">
@@ -123,13 +124,13 @@
                 </div>
                 <div class="feature">
                     <div class="feature-icon">🔒</div>
-                    <h3>Secure & Private</h3>
-                    <p>Files are automatically deleted after 1 hour</p>
+                    <h3>Session storage</h3>
+                    <p>Files are stored temporarily in a per-session directory. Clear the session to remove its files.</p>
                 </div>
                 <div class="feature">
                     <div class="feature-icon">🎯</div>
-                    <h3>10+ Formats</h3>
-                    <p>Support for all major video formats</p>
+                    <h3>Multiple formats</h3>
+                    <p>Common video formats are supported, with GIF available as an output.</p>
                 </div>
                 <div class="feature">
                     <div class="feature-icon">💯</div>
@@ -148,7 +149,7 @@
             
             <div class="section">
                 <h2>Technology</h2>
-                <p>Our service uses FFmpeg, the industry-standard multimedia framework, to handle video conversions. All processing happens on our secure servers, and your files are never shared with third parties.</p>
+                <p>The application uses FFmpeg for video processing. Uploaded files are processed on the server and kept in temporary session storage; avoid uploading content you do not want processed by this server.</p>
             </div>
         </div>
     </div>

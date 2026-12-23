@@ -2,14 +2,20 @@ package com.videoconverter.service;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
-import java.util.concurrent.TimeUnit;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 public class VideoConversionService {
-    
-    private static final int CONVERSION_TIMEOUT_SECONDS = 25;
-    
-    public boolean convertVideo(String inputPath, String outputPath, String targetFormat, String sessionId) {
+
+    public interface ProgressListener {
+        void onProgress(long processedTimeMicros, double durationSeconds);
+    }
+
+    public boolean convertVideo(String inputPath, String outputPath, String targetFormat, String sessionId,
+            double durationSeconds, ProgressListener progressListener) {
         
         System.out.println("=== convertVideo STARTED for session: " + sessionId);
         System.out.println("Input: " + inputPath);
@@ -30,42 +36,65 @@ public class VideoConversionService {
         
         System.out.println("Input file size: " + inputFile.length() + " bytes");
         
-        String[] command = buildFFmpegCommand(inputPath, outputPath, targetFormat);
+        String[] conversionCommand = buildFFmpegCommand(inputPath, outputPath, targetFormat);
         
-        if (command == null) {
+        if (conversionCommand == null) {
             System.err.println("No command built for format: " + targetFormat);
             return false;
         }
-        
-        System.out.println("FFmpeg command: " + String.join(" ", command));
-        
+
+        List<String> command = new ArrayList<>();
+        command.add(conversionCommand[0]);
+        command.add("-nostdin");
+        command.add("-progress");
+        command.add("pipe:1");
+        command.add("-nostats");
+        for (int i = 1; i < conversionCommand.length; i++) {
+            command.add(conversionCommand[i]);
+        }
+
         ProcessBuilder processBuilder = new ProcessBuilder(command);
-        processBuilder.redirectErrorStream(true);
-        
+        Process process = null;
+
         try {
-            Process process = processBuilder.start();
-            
-            StringBuilder ffmpegOutput = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+            process = processBuilder.start();
+
+            final Process conversionProcess = process;
+            StringBuilder ffmpegError = new StringBuilder();
+            Thread errorReader = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                        conversionProcess.getErrorStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        ffmpegError.append(line).append(System.lineSeparator());
+                        System.out.println("FFmpeg [" + sessionId + "]: " + line);
+                    }
+                } catch (IOException e) {
+                    System.err.println("Could not read FFmpeg errors for session " + sessionId + ": " + e.getMessage());
+                }
+            }, "ffmpeg-error-" + sessionId);
+            errorReader.setDaemon(true);
+            errorReader.start();
+
+            long lastProgressTimeMicros = -1;
+            try (BufferedReader progressReader = new BufferedReader(new InputStreamReader(
+                    process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
-                while ((line = reader.readLine()) != null) {
-                    ffmpegOutput.append(line).append("\n");
-                    System.out.println("FFmpeg [" + sessionId + "]: " + line);
+                while ((line = progressReader.readLine()) != null) {
+                    long processedTimeMicros = parseProgressTimeMicros(line);
+                    if (processedTimeMicros >= 0 && processedTimeMicros > lastProgressTimeMicros) {
+                        lastProgressTimeMicros = processedTimeMicros;
+                        if (progressListener != null) {
+                            progressListener.onProgress(processedTimeMicros, durationSeconds);
+                        }
+                    }
                 }
             }
-            
-            boolean finished = process.waitFor(CONVERSION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            int exitCode = process.exitValue();
-            
+
+            int exitCode = process.waitFor();
+            errorReader.join();
             System.out.println("FFmpeg exit code: " + exitCode);
-            System.out.println("FFmpeg finished in time: " + finished);
-            
-            if (!finished) {
-                process.destroyForcibly();
-                System.err.println("FFmpeg timed out after " + CONVERSION_TIMEOUT_SECONDS + " seconds");
-                return false;
-            }
-            
+
             boolean fileExists = outputFile.exists();
             long fileSize = fileExists ? outputFile.length() : 0;
             
@@ -77,15 +106,63 @@ public class VideoConversionService {
             System.out.println("Conversion success: " + success);
             
             if (!success && exitCode != 0) {
-                System.err.println("FFmpeg error output: " + ffmpegOutput.toString());
+                System.err.println("FFmpeg error output: " + ffmpegError);
+            }
+            if (!success && outputFile.exists() && !outputFile.delete()) {
+                System.err.println("Could not remove incomplete FFmpeg output: " + outputPath);
             }
             
             return success;
             
-        } catch (Exception e) {
+        } catch (IOException e) {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
             System.err.println("FFmpeg exception: " + e.getMessage());
-            e.printStackTrace();
+            deleteIncompleteOutput(outputFile, outputPath);
             return false;
+        } catch (InterruptedException e) {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
+            Thread.currentThread().interrupt();
+            System.err.println("FFmpeg conversion interrupted for session " + sessionId);
+            deleteIncompleteOutput(outputFile, outputPath);
+            return false;
+        }
+    }
+
+    private long parseProgressTimeMicros(String line) {
+        String value;
+        if (line.startsWith("out_time_us=")) {
+            value = line.substring("out_time_us=".length());
+        } else if (line.startsWith("out_time_ms=")) {
+            value = line.substring("out_time_ms=".length());
+        } else if (line.startsWith("out_time=")) {
+            String[] parts = line.substring("out_time=".length()).split(":");
+            if (parts.length != 3) return -1;
+            try {
+                double seconds = Long.parseLong(parts[0]) * 3600d
+                    + Long.parseLong(parts[1]) * 60d
+                    + Double.parseDouble(parts[2]);
+                return seconds >= 0 ? (long) (seconds * 1_000_000) : -1;
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        } else {
+            return -1;
+        }
+
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private void deleteIncompleteOutput(File outputFile, String outputPath) {
+        if (outputFile.exists() && !outputFile.delete()) {
+            System.err.println("Could not remove incomplete FFmpeg output: " + outputPath);
         }
     }
     

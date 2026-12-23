@@ -107,6 +107,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/site.css">
 </head>
 <body>
     <jsp:include page="header.jsp" />
@@ -116,61 +117,61 @@
             <h1>Frequently Asked Questions</h1>
             
             <div class="faq-item">
-                <div class="faq-question" onclick="toggleAnswer(this)">
+                <button type="button" class="faq-question" onclick="toggleAnswer(this)" aria-expanded="false" aria-controls="faq-answer-1">
                     What video formats do you support?
-                    <span class="toggle-icon">+</span>
-                </div>
-                <div class="faq-answer">
-                    We support all major video formats including MP4, MOV, AVI, MKV, WEBM, FLV, 3GP, MPG, and can convert to GIF as well. Both input and output support these formats.
+                    <span class="toggle-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="faq-answer" id="faq-answer-1">
+                    Video inputs include MP4, MOV, AVI, MKV, WEBM, FLV, 3GP, MPG/MPEG, and M4V. The page offers MP4, MOV, AVI, MKV, WEBM, GIF, FLV, 3GP, and MPG output. GIF is output-only.
                 </div>
             </div>
             
             <div class="faq-item">
-                <div class="faq-question" onclick="toggleAnswer(this)">
+                <button type="button" class="faq-question" onclick="toggleAnswer(this)" aria-expanded="false" aria-controls="faq-answer-2">
                     Is there a file size limit?
-                    <span class="toggle-icon">+</span>
-                </div>
-                <div class="faq-answer">
-                    Yes, the maximum file size is 500MB. This ensures reasonable conversion times and server stability. For larger files, we recommend using desktop software.
+                    <span class="toggle-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="faq-answer" id="faq-answer-2">
+                    The server accepts files up to 500 MB. Files under 25 MB are recommended for a smoother upload and conversion.
                 </div>
             </div>
             
             <div class="faq-item">
-                <div class="faq-question" onclick="toggleAnswer(this)">
+                <button type="button" class="faq-question" onclick="toggleAnswer(this)" aria-expanded="false" aria-controls="faq-answer-3">
                     How long are my files kept on your server?
-                    <span class="toggle-icon">+</span>
-                </div>
-                <div class="faq-answer">
-                    Files are automatically deleted after 1 hour from upload or after you download them. We do not store any files permanently for privacy and security reasons.
+                    <span class="toggle-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="faq-answer" id="faq-answer-3">
+                    Files are stored temporarily in your server-side session directory. Use “Clear &amp; Start Over” to remove that session's files. A cleanup routine also removes files older than one hour during later upload activity; it is not a scheduled deletion service.
                 </div>
             </div>
             
             <div class="faq-item">
-                <div class="faq-question" onclick="toggleAnswer(this)">
+                <button type="button" class="faq-question" onclick="toggleAnswer(this)" aria-expanded="false" aria-controls="faq-answer-4">
                     Is my video private and secure?
-                    <span class="toggle-icon">+</span>
-                </div>
-                <div class="faq-answer">
-                    Absolutely! Your videos are processed securely and are never shared with third parties. Files are stored temporarily with random names and automatically deleted. We don't track or store any personal information.
+                    <span class="toggle-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="faq-answer" id="faq-answer-4">
+                    Videos are uploaded to the server for conversion and stored temporarily in a session-specific directory. Avoid uploading sensitive content unless you are comfortable processing it on this server. Use the clear action to remove the current session's files.
                 </div>
             </div>
             
             <div class="faq-item">
-                <div class="faq-question" onclick="toggleAnswer(this)">
+                <button type="button" class="faq-question" onclick="toggleAnswer(this)" aria-expanded="false" aria-controls="faq-answer-5">
                     How long does conversion take?
-                    <span class="toggle-icon">+</span>
-                </div>
-                <div class="faq-answer">
-                    Conversion time depends on file size and format. Small videos (under 50MB) typically convert in 30-60 seconds. Larger files may take 2-5 minutes. GIF conversions are usually faster.
+                    <span class="toggle-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="faq-answer" id="faq-answer-5">
+                    It depends on the video and output format. The current conversion service stops a job after 25 seconds, so shorter videos are more likely to finish successfully.
                 </div>
             </div>
             
             <div class="faq-item">
-                <div class="faq-question" onclick="toggleAnswer(this)">
+                <button type="button" class="faq-question" onclick="toggleAnswer(this)" aria-expanded="false" aria-controls="faq-answer-6">
                     Can I convert copyrighted videos?
-                    <span class="toggle-icon">+</span>
-                </div>
-                <div class="faq-answer">
+                    <span class="toggle-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="faq-answer" id="faq-answer-6">
                     You should only convert videos that you own or have permission to convert. We do not support or encourage copyright infringement. Users are responsible for complying with copyright laws.
                 </div>
             </div>
@@ -181,17 +182,12 @@
     
     <script>
         function toggleAnswer(element) {
-            const answer = element.nextElementSibling;
+            const answer = document.getElementById(element.getAttribute('aria-controls'));
             const icon = element.querySelector('.toggle-icon');
-            
-            answer.classList.toggle('show');
-            icon.classList.toggle('rotated');
-            
-            if (answer.classList.contains('show')) {
-                icon.textContent = '×';
-            } else {
-                icon.textContent = '+';
-            }
+            const expanded = element.getAttribute('aria-expanded') === 'true';
+            element.setAttribute('aria-expanded', String(!expanded));
+            answer.classList.toggle('show', !expanded);
+            icon.textContent = expanded ? '+' : '×';
         }
     </script>
 </body>

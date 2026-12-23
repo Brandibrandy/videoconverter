@@ -7,6 +7,8 @@
     session.removeAttribute("conversionStatus");
     session.removeAttribute("conversionError");
     session.removeAttribute("conversionProgress");
+    session.removeAttribute("conversionProcessedSeconds");
+    session.removeAttribute("conversionDurationSeconds");
     session.removeAttribute("conversionComplete");
     session.removeAttribute("conversionSuccess");
 %>
@@ -14,13 +16,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <meta name="theme-color" content="#667eea">
+    <meta name="theme-color" content="#176b55">
     <title>Convert Any Video Format Online Free</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #ffffff 0%, #c7c7c7 100%); min-height: 100vh; color: #333; }
         .container { max-width: 700px; margin: 0 auto; padding: 20px; }
-        .header { text-align: center; padding: 30px 20px; color: white; }
+        .header { text-align: center; padding: 16px 20px 24px; color: white; }
         .header h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin-bottom: 10px; }
         .header p { font-size: clamp(0.9rem, 4vw, 1.1rem); opacity: 0.9; }
         .main-card { background: white; border-radius: 24px; padding: clamp(20px, 6vw, 35px); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
@@ -52,7 +54,7 @@
         .conversion-section { margin-top: 25px; display: none; }
         .progress-bar { width: 100%; height: 30px; background: #e2e8f0; border-radius: 20px; overflow: hidden; }
         .progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.3s ease; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 0.8rem; }
-        .progress-text { color: #475569; font-size: 0.9rem; margin-top: 12px; text-align: center; }
+        .progress-text { color: #334155; font-size: 0.95rem; font-weight: 600; line-height: 1.5; margin-top: 12px; text-align: center; }
         .spinner-container { margin: 20px auto; position: relative; width: 50px; height: 50px; }
         .spinner { position: absolute; width: 100%; height: 100%; border: 3px solid #e2e8f0; border-top: 3px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite; }
         .spinner-inner { position: absolute; top: 12px; left: 12px; width: 26px; height: 26px; border: 2px solid #e2e8f0; border-bottom: 2px solid #764ba2; border-radius: 50%; animation: spinReverse 0.6s linear infinite; }
@@ -81,88 +83,116 @@
         .footer-note { text-align: center; margin-top: 20px; color: rgba(255,255,255,0.6); font-size: 0.7rem; }
         @media (max-width: 480px) { .container { padding: 15px; } .toast-message { bottom: 20px; right: 20px; left: 20px; text-align: center; } }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/site.css">
 </head>
 <body>
     <jsp:include page="header.jsp" />
     
     <div class="container">
         <div class="header">
-            <h1>🎥 Video Converter</h1>
-            <p>Convert any video format faster, free, and secure</p>
+            <h1 class="visually-hidden">Video Converter</h1>
+            <p class="hero-tagline"><span class="tagline-primary">Convert common video formats</span> in your browser with <span class="tagline-status">clear status</span> and a <span class="tagline-download">direct download.</span></p>
         </div>
         
         <div class="main-card">
-            <div id="uploadArea" class="upload-area">
-                <div class="upload-icon">📁</div>
-                <h3>Click or drag & drop to upload</h3>
-                <p>MP4, MOV, AVI, MKV, FLV, 3GP, MPG (Max 25MB recommended)</p>
-                <input type="file" name="videoFile" id="fileInput" accept="video/*">
-            </div>
+            <button type="button" id="uploadArea" class="upload-area">
+                <svg class="icon upload-icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#upload"></use></svg>
+                <span class="upload-title">Click or drag and drop to upload</span>
+                <span class="upload-hint">MP4, MOV, AVI, MKV, WEBM, FLV, 3GP, MPG/MPEG, or M4V<br>Maximum 2 GB</span>
+            </button>
+            <input type="file" name="videoFile" id="fileInput" accept="video/*" aria-label="Choose a video to convert" hidden>
             
             <div id="fileInfoCard" style="display: none;">
                 <div class="file-info-card">
-                    <div class="file-icon">🎬</div>
+                    <div class="file-preview-frame" id="filePreviewFrame">
+                        <svg class="icon icon-large file-preview-placeholder" id="filePreviewPlaceholder" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#file-video"></use></svg>
+                        <video class="source-preview" id="sourcePreview" controls playsinline preload="metadata" aria-label="Preview of the selected video" hidden></video>
+                    </div>
+                    <p class="preview-unavailable" id="previewUnavailable" role="status" aria-live="polite" hidden>
+                        Preview is not available for this format or browser. You can still convert the selected video.
+                    </p>
                     <div class="file-name" id="displayFileName"></div>
                     <div class="file-details-grid">
                         <div class="file-detail-item"><div class="label">Size</div><div class="value" id="displayFileSize"></div></div>
                         <div class="file-detail-item"><div class="label">Format</div><div class="value" id="displayFileFormat"></div></div>
                     </div>
-                    <button type="button" class="change-file-btn" onclick="resetFile()">📁 Change file</button>
+                    <button type="button" class="change-file-btn" onclick="resetFile()"><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#folder"></use></svg> Change file</button>
                 </div>
             </div>
             
             <div class="format-section">
-                <label>🎯 Convert video form to</label>
-                <select id="targetFormat" class="format-select" required>
-                    <option value="">Select format...</option>
-                    <option value="mp4">MP4 (Most compatible)</option>
-                    <option value="mov">MOV (Apple QuickTime)</option>
-                    <option value="avi">AVI (Windows legacy)</option>
-                    <option value="mkv">MKV (High quality)</option>
-                    <option value="gif">GIF (Animated image)</option>
-                    <option value="flv">FLV (Flash video)</option>
-                    <option value="3gp">3GP (Mobile devices)</option>
-                    <option value="mpg">MPG (MPEG format)</option>
-                </select>
-                <div class="format-info" id="formatInfo"></div>
+                <label id="formatLabel" for="formatPicker">
+                    <span class="format-label-action">Convert</span>
+                    <span class="format-label-subject">video format</span>
+                    <span class="format-label-from" id="sourceFormatLead" hidden>from</span>
+                    <span class="source-format-badge" id="sourceFormatBadge" hidden></span>
+                    <span class="format-label-to">to</span>
+                </label>
+                <input type="hidden" id="targetFormat" name="targetFormat" value="">
+                <div class="format-picker-wrap">
+                    <button type="button" id="formatPicker" class="format-picker" role="combobox" aria-labelledby="formatLabel formatPickerValue" aria-haspopup="listbox" aria-expanded="false" aria-controls="formatOptions" aria-describedby="formatInfo">
+                        <span id="formatPickerValue">Select format...</span>
+                        <svg class="icon picker-chevron" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#chevron-down"></use></svg>
+                    </button>
+                    <ul id="formatOptions" class="format-options" role="listbox" aria-labelledby="formatLabel" hidden>
+                        <li id="format-option-mp4" role="option" aria-selected="false" data-value="mp4">MP4 (Most compatible)</li>
+                        <li id="format-option-mov" role="option" aria-selected="false" data-value="mov">MOV (Apple QuickTime)</li>
+                        <li id="format-option-avi" role="option" aria-selected="false" data-value="avi">AVI (Windows legacy)</li>
+                        <li id="format-option-mkv" role="option" aria-selected="false" data-value="mkv">MKV (High quality)</li>
+                        <li id="format-option-webm" role="option" aria-selected="false" data-value="webm">WEBM (Web optimized)</li>
+                        <li id="format-option-gif" role="option" aria-selected="false" data-value="gif">GIF (Animated image)</li>
+                        <li id="format-option-flv" role="option" aria-selected="false" data-value="flv">FLV (Flash video)</li>
+                        <li id="format-option-3gp" role="option" aria-selected="false" data-value="3gp">3GP (Mobile devices)</li>
+                        <li id="format-option-mpg" role="option" aria-selected="false" data-value="mpg">MPG (MPEG format)</li>
+                    </ul>
+                </div>
+                <div class="format-info" id="formatInfo" aria-live="polite"></div>
             </div>
             
             <button class="convert-btn" id="convertBtn" disabled>Convert video</button>
             
             <div id="conversionSection" class="conversion-section">
                 <div class="spinner-container"><div class="spinner"></div><div class="spinner-inner"></div></div>
-                <div class="progress-bar"><div class="progress-fill" id="progressFill">0%</div></div>
-                <div class="progress-text" id="progressText">Starting conversion...</div>
-                <div class="time-elapsed" id="timeElapsed">Elapsed: 0s</div>
+                <div class="progress-bar" role="progressbar" aria-label="Video conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Waiting for conversion progress"><div class="progress-fill is-indeterminate" id="progressFill"></div></div>
+                <div class="progress-text" id="progressText" role="status" aria-live="polite">Preparing your conversion...</div>
+                <div class="time-elapsed" id="timeElapsed">Elapsed: 00:00</div>
             </div>
             
-            <div id="successSection" class="success-message">
-                <p>✅ Conversion completed successfully!</p>
-                <button onclick="downloadFile()" class="btn-download">⬇️ Download converted video</button>
-                <div><button onclick="resetAll()" class="btn-reset">🔄 Convert another video</button></div>
+            <div id="successSection" class="success-message" role="status" aria-live="polite">
+                <p><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#check-circle"></use></svg> Conversion completed successfully!</p>
+                <button onclick="downloadFile()" class="btn-download"><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#download"></use></svg> Download converted video</button>
+                <div><button onclick="resetAll()" class="btn-reset"><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#refresh"></use></svg> Convert another video</button></div>
             </div>
             
             <div class="supported-formats">
-                <h4>📋 Supported formats</h4>
+                <h4><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#format"></use></svg> Supported formats</h4>
                 <div class="format-badges">
-                    <span class="badge" onclick="selectFormat('mp4')">MP4</span>
-                    <span class="badge" onclick="selectFormat('mov')">MOV</span>
-                    <span class="badge" onclick="selectFormat('avi')">AVI</span>
-                    <span class="badge" onclick="selectFormat('mkv')">MKV</span>
-                    <span class="badge" onclick="selectFormat('gif')">GIF</span>
-                    <span class="badge" onclick="selectFormat('flv')">FLV</span>
-                    <span class="badge" onclick="selectFormat('3gp')">3GP</span>
-                    <span class="badge" onclick="selectFormat('mpg')">MPG</span>
+                    <button type="button" class="badge" onclick="selectFormat('mp4')">MP4</button>
+                    <button type="button" class="badge" onclick="selectFormat('mov')">MOV</button>
+                    <button type="button" class="badge" onclick="selectFormat('avi')">AVI</button>
+                    <button type="button" class="badge" onclick="selectFormat('mkv')">MKV</button>
+                    <button type="button" class="badge" onclick="selectFormat('webm')">WEBM</button>
+                    <button type="button" class="badge" onclick="selectFormat('gif')">GIF</button>
+                    <button type="button" class="badge" onclick="selectFormat('flv')">FLV</button>
+                    <button type="button" class="badge" onclick="selectFormat('3gp')">3GP</button>
+                    <button type="button" class="badge" onclick="selectFormat('mpg')">MPG</button>
                 </div>
             </div>
             
-            <div class="error-message" id="errorMessage"></div>
+            <div class="error-message" id="errorMessage" role="alert" aria-live="assertive"></div>
         </div>
-        <div class="footer-note">🔒 Files deleted after 1 hour • Max 25MB recommended</div>
+        <div class="footer-note">Per-session temporary storage • 2 GB upload limit</div>
     </div>
     
-    <div id="loadingOverlay" class="loading-overlay">
-        <div class="loading-content"><div class="loading-spinner"></div><p>Uploading your video...</p></div>
+    <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite" aria-hidden="true">
+        <div class="loading-content">
+            <svg class="icon upload-progress-icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#upload"></use></svg>
+            <p class="upload-progress-heading">Uploading your video</p>
+            <div class="upload-progress-bar" id="uploadProgressBar" role="progressbar" aria-label="Video upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Preparing upload">
+                <div class="upload-progress-fill is-indeterminate" id="uploadProgressFill"></div>
+            </div>
+            <p class="upload-progress-text" id="uploadProgressText" aria-live="polite">Preparing your upload...</p>
+        </div>
     </div>
     
     <jsp:include page="footer.jsp" />
@@ -171,13 +201,25 @@
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const fileInfoCard = document.getElementById('fileInfoCard');
+        const sourcePreview = document.getElementById('sourcePreview');
+        const filePreviewPlaceholder = document.getElementById('filePreviewPlaceholder');
+        const previewUnavailable = document.getElementById('previewUnavailable');
         const displayFileName = document.getElementById('displayFileName');
         const displayFileSize = document.getElementById('displayFileSize');
         const displayFileFormat = document.getElementById('displayFileFormat');
+        const sourceFormatLead = document.getElementById('sourceFormatLead');
+        const sourceFormatBadge = document.getElementById('sourceFormatBadge');
         const convertBtn = document.getElementById('convertBtn');
         const targetFormat = document.getElementById('targetFormat');
+        const formatPicker = document.getElementById('formatPicker');
+        const formatPickerValue = document.getElementById('formatPickerValue');
+        const formatOptions = document.getElementById('formatOptions');
+        const formatOptionItems = Array.from(formatOptions.querySelectorAll('[role="option"]'));
         const formatInfo = document.getElementById('formatInfo');
         const loadingOverlay = document.getElementById('loadingOverlay');
+        const uploadProgressBar = document.getElementById('uploadProgressBar');
+        const uploadProgressFill = document.getElementById('uploadProgressFill');
+        const uploadProgressText = document.getElementById('uploadProgressText');
         const errorMessage = document.getElementById('errorMessage');
         const conversionSection = document.getElementById('conversionSection');
         const successSection = document.getElementById('successSection');
@@ -188,14 +230,17 @@
         let selectedFile = null;
         let startTime = null;
         let elapsedInterval = null;
-        let progressInterval = null;
         let pollInterval = null;
+        let previewObjectUrl = null;
+        let lastUploadAnnouncement = 0;
+        let latestProgressPercent = 0;
         
         const formatDescriptions = {
             'mp4': 'MPEG-4 (Best compatibility across all devices)',
             'mov': 'QuickTime (Native Apple format)',
             'avi': 'Audio Video Interleave (Legacy Windows format)',
             'mkv': 'Matroska (Supports multiple audio/subtitle tracks)',
+            'webm': 'WebM (Optimized for web playback)',
             'gif': 'GIF (Animated image)',
             'flv': 'Flash Video (Legacy web format)',
             '3gp': '3GPP (For mobile devices)',
@@ -207,18 +252,116 @@
             targetFormat.dispatchEvent(new Event('change'));
             document.querySelector('.format-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
+
+        function syncFormatPicker() {
+            const selectedOption = formatOptionItems.find(function (option) {
+                return option.dataset.value === targetFormat.value;
+            });
+            formatPickerValue.textContent = selectedOption ? selectedOption.textContent : 'Select format...';
+            formatOptionItems.forEach(function (option) {
+                const selected = option.dataset.value === targetFormat.value;
+                option.setAttribute('aria-selected', String(selected));
+            });
+            setActiveFormatOption(Math.max(0, formatOptionItems.findIndex(function (option) {
+                return option.dataset.value === targetFormat.value;
+            })));
+        }
+
+        let activeFormatIndex = 0;
+
+        function setActiveFormatOption(index) {
+            activeFormatIndex = index;
+            formatPicker.setAttribute('aria-activedescendant', formatOptionItems[index].id);
+            formatOptionItems.forEach(function (option, optionIndex) {
+                option.classList.toggle('is-active', optionIndex === index);
+            });
+            formatOptionItems[index].scrollIntoView({ block: 'nearest' });
+        }
+
+        function closeFormatPicker(returnFocus) {
+            formatOptions.hidden = true;
+            formatPicker.setAttribute('aria-expanded', 'false');
+            formatPicker.removeAttribute('aria-activedescendant');
+            formatPicker.classList.remove('is-open');
+            formatOptions.classList.remove('opens-up');
+            if (returnFocus) formatPicker.focus();
+        }
+
+        function openFormatPicker(firstOption) {
+            formatOptions.hidden = false;
+            formatPicker.setAttribute('aria-expanded', 'true');
+            formatPicker.classList.add('is-open');
+            const pickerBounds = formatPicker.getBoundingClientRect();
+            const popupHeight = formatOptions.getBoundingClientRect().height;
+            const spaceBelow = window.innerHeight - pickerBounds.bottom;
+            formatOptions.classList.toggle('opens-up', spaceBelow < popupHeight + 12 && pickerBounds.top > spaceBelow);
+            const selectedIndex = formatOptionItems.findIndex(function (option) {
+                return option.dataset.value === targetFormat.value;
+            });
+            setActiveFormatOption(firstOption ? 0 : (selectedIndex < 0 ? 0 : selectedIndex));
+        }
+
+        function chooseFormat(option) {
+            targetFormat.value = option.dataset.value;
+            targetFormat.dispatchEvent(new Event('change', { bubbles: true }));
+            closeFormatPicker(true);
+        }
+
+        formatPicker.addEventListener('click', function () {
+            if (formatOptions.hidden) openFormatPicker(false);
+            else closeFormatPicker(false);
+        });
+
+        formatPicker.addEventListener('keydown', function (event) {
+            if (formatOptions.hidden && (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ')) {
+                event.preventDefault();
+                openFormatPicker(event.key === 'ArrowDown' && !targetFormat.value);
+                return;
+            }
+            if (formatOptions.hidden) return;
+            let nextIndex = activeFormatIndex;
+            if (event.key === 'ArrowDown') nextIndex = Math.min(activeFormatIndex + 1, formatOptionItems.length - 1);
+            else if (event.key === 'ArrowUp') nextIndex = Math.max(activeFormatIndex - 1, 0);
+            else if (event.key === 'Home') nextIndex = 0;
+            else if (event.key === 'End') nextIndex = formatOptionItems.length - 1;
+            else if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                chooseFormat(formatOptionItems[activeFormatIndex]);
+                return;
+            } else if (event.key === 'Escape' || event.key === 'Tab') {
+                closeFormatPicker(true);
+                return;
+            } else {
+                return;
+            }
+            event.preventDefault();
+            setActiveFormatOption(nextIndex);
+        });
+
+        formatOptions.addEventListener('click', function (event) {
+            const option = event.target.closest('[role="option"]');
+            if (option) chooseFormat(option);
+        });
+
+        formatOptions.addEventListener('pointerover', function (event) {
+            const option = event.target.closest('[role="option"]');
+            if (option) setActiveFormatOption(formatOptionItems.indexOf(option));
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!formatPicker.contains(event.target) && !formatOptions.contains(event.target) && !formatOptions.hidden) {
+                closeFormatPicker(false);
+            }
+        });
         
         function showToast(message) {
-            const toast = document.createElement('div');
-            toast.className = 'toast-message';
-            toast.textContent = message;
-            document.body.appendChild(toast);
-            setTimeout(() => toast.remove(), 3000);
+            if (window.showAppNotification) window.showAppNotification(message, 'success');
         }
         
         targetFormat.addEventListener('change', function() {
             const format = this.value;
             formatInfo.textContent = formatDescriptions[format] || '';
+            syncFormatPicker();
             checkFormValidity();
         });
         
@@ -233,56 +376,106 @@
         fileInput.addEventListener('change', (e) => { if (e.target.files.length > 0) handleFileSelect(e.target.files[0]); });
         
         function handleFileSelect(file) {
-            const maxSize = 25 * 1024 * 1024;
+            const maxSize = 2 * 1024 * 1024 * 1024;
             if (file.size > maxSize) {
-                showError('File too large. Maximum size is 25MB for best results.');
+                clearSelectedFile();
+                showError('This video exceeds the 2 GB upload limit. Choose a smaller file.');
                 return;
             }
+            const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+            const supportedInputFormats = ['mp4', 'mov', 'avi', 'mkv', 'webm', 'flv', '3gp', 'mpg', 'mpeg', 'm4v'];
+            if (!supportedInputFormats.includes(extension)) {
+                clearSelectedFile();
+                showError('This file type is not supported. Choose a supported video format listed above.');
+                return;
+            }
+            clearVideoPreview();
             selectedFile = file;
-            displayFileName.textContent = file.name.length > 50 ? file.name.substring(0, 47) + '...' : file.name;
+            sourceFormatLead.hidden = false;
+            sourceFormatBadge.hidden = false;
+            sourceFormatBadge.textContent = extension.toUpperCase();
+            prepareVideoPreview(file);
+            displayFileName.textContent = file.name;
+            displayFileName.title = file.name;
             displayFileSize.textContent = formatFileSize(file.size);
-            displayFileFormat.textContent = file.name.split('.').pop().toUpperCase();
+            displayFileFormat.textContent = extension.toUpperCase();
             uploadArea.style.display = 'none';
             fileInfoCard.style.display = 'block';
             hideError();
             checkFormValidity();
-            showToast('✓ Video loaded successfully');
+            showToast('Video loaded successfully');
+        }
+
+        function prepareVideoPreview(file) {
+            const objectUrl = URL.createObjectURL(file);
+            previewObjectUrl = objectUrl;
+            sourcePreview.onloadedmetadata = function () {
+                if (previewObjectUrl !== objectUrl) return;
+                sourcePreview.hidden = false;
+                filePreviewPlaceholder.classList.add('is-hidden');
+                previewUnavailable.hidden = true;
+            };
+            sourcePreview.onerror = function () {
+                if (previewObjectUrl !== objectUrl) return;
+                sourcePreview.hidden = true;
+                filePreviewPlaceholder.classList.remove('is-hidden');
+                previewUnavailable.hidden = false;
+            };
+            sourcePreview.src = objectUrl;
+            sourcePreview.load();
+        }
+
+        function clearVideoPreview() {
+            sourcePreview.pause();
+            sourcePreview.onloadedmetadata = null;
+            sourcePreview.onerror = null;
+            sourcePreview.removeAttribute('src');
+            sourcePreview.hidden = true;
+            sourcePreview.load();
+            if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+            previewObjectUrl = null;
+            filePreviewPlaceholder.classList.remove('is-hidden');
+            previewUnavailable.hidden = true;
+        }
+
+        function clearSelectedFile() {
+            selectedFile = null;
+            fileInput.value = '';
+            clearVideoPreview();
+            fileInfoCard.style.display = 'none';
+            uploadArea.style.display = 'block';
+            sourceFormatLead.hidden = true;
+            sourceFormatBadge.hidden = true;
+            sourceFormatBadge.textContent = '';
+            targetFormat.value = '';
+            syncFormatPicker();
+            formatInfo.textContent = '';
+            checkFormValidity();
         }
         
         function resetFile() {
-            selectedFile = null;
-            fileInput.value = '';
-            fileInfoCard.style.display = 'none';
-            uploadArea.style.display = 'block';
-            convertBtn.disabled = true;
-            targetFormat.value = '';
-            formatInfo.textContent = '';
-            showToast('✓ File selection cleared');
+            clearSelectedFile();
+            showToast('File selection cleared');
         }
-        
-        // Complete reset with page reload for fresh session
-        function fullReset() {
-            // Clear session first
-            fetch('${pageContext.request.contextPath}/clear', { 
-                method: 'POST',
-                cache: 'no-store'
-            })
-            .then(() => {
-                console.log("Session cleared, reloading for fresh start");
+
+        async function fullReset() {
+            try {
+                const response = await fetch('${pageContext.request.contextPath}/clear', {
+                    method: 'POST',
+                    cache: 'no-store'
+                });
+                if (!response.ok) {
+                    showError('We could not clear this session. Please try again.');
+                    return;
+                }
                 window.location.reload();
-            })
-            .catch(() => {
-                window.location.reload();
-            });
+            } catch (err) {
+                showError('We could not reach the server to clear this session. Check your connection and try again.');
+            }
         }
         
         function resetAll() {
-            // Clear all intervals
-            if (progressInterval) clearInterval(progressInterval);
-            if (elapsedInterval) clearInterval(elapsedInterval);
-            if (pollInterval) clearInterval(pollInterval);
-            
-            // Full reset with page reload
+            stopConversionTimers();
             fullReset();
         }
         
@@ -293,7 +486,8 @@
         function formatFileSize(bytes) {
             if (bytes < 1024) return bytes + ' B';
             if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+            return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
         }
         
         function checkFormValidity() {
@@ -303,124 +497,232 @@
         function showError(message) {
             errorMessage.textContent = message;
             errorMessage.classList.add('show');
-            // DO NOT auto reset - let user click "Convert another video" manually
-            // Just show the error and keep the UI as is
+            if (window.showAppNotification) window.showAppNotification(message, 'error');
         }
         
-        function hideError() { errorMessage.classList.remove('show'); }
+        function hideError() {
+            errorMessage.classList.remove('show');
+            errorMessage.textContent = '';
+        }
         
         function updateElapsedTime() {
             if (!startTime) return;
             const elapsed = Math.floor((Date.now() - startTime) / 1000);
-            const minutes = Math.floor(elapsed / 60);
-            const seconds = elapsed % 60;
-            timeElapsed.textContent = minutes > 0 ? `Elapsed: ${minutes}m ${seconds}s` : `Elapsed: ${seconds}s`;
+            let label = 'Elapsed: ' + formatMediaTime(elapsed);
+            if (latestProgressPercent >= 2 && elapsed >= 5) {
+                const remaining = Math.ceil(elapsed * (100 - latestProgressPercent) / latestProgressPercent);
+                label += ' · About ' + formatMediaTime(remaining) + ' remaining';
+            }
+            timeElapsed.textContent = label;
+        }
+
+        function formatMediaTime(seconds) {
+            const totalSeconds = Math.max(0, Math.floor(seconds));
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const remainingSeconds = totalSeconds % 60;
+            const padded = value => String(value).padStart(2, '0');
+            return hours > 0
+                ? hours + ':' + padded(minutes) + ':' + padded(remainingSeconds)
+                : padded(minutes) + ':' + padded(remainingSeconds);
+        }
+
+        function updateConversionProgress(data) {
+            const processedSeconds = Number(data.processedSeconds);
+            const durationSeconds = Number(data.durationSeconds);
+            if (!Number.isFinite(processedSeconds) || processedSeconds <= 0) return;
+
+            if (Number.isFinite(durationSeconds) && durationSeconds > 0) {
+                const reportedProgress = Math.max(0, Math.min(99, Math.floor(Number(data.progress) || 0)));
+                latestProgressPercent = Math.max(latestProgressPercent, reportedProgress);
+                progressFill.classList.remove('is-indeterminate');
+                progressFill.style.width = latestProgressPercent + '%';
+                progressFill.textContent = '';
+                progressFill.parentElement.setAttribute('aria-valuenow', String(latestProgressPercent));
+                progressFill.parentElement.setAttribute('aria-valuetext', latestProgressPercent + '% complete');
+                progressText.textContent = latestProgressPercent + '% complete · ' +
+                    formatMediaTime(processedSeconds) + ' / ' + formatMediaTime(durationSeconds) + ' of video';
+            } else {
+                progressText.textContent = 'Processed ' + formatMediaTime(processedSeconds) + ' of video';
+            }
+            updateElapsedTime();
         }
         
-        async function uploadFile() {
+        function resetUploadProgress() {
+            uploadProgressFill.classList.add('is-indeterminate');
+            uploadProgressFill.style.width = '0%';
+            uploadProgressBar.removeAttribute('aria-valuenow');
+            uploadProgressBar.setAttribute('aria-valuetext', 'Preparing upload');
+            uploadProgressText.textContent = 'Preparing your upload...';
+            lastUploadAnnouncement = 0;
+        }
+
+        function updateUploadProgress(event) {
+            if (!event.lengthComputable || event.total <= 0) {
+                uploadProgressText.textContent = 'Uploading your video...';
+                return;
+            }
+            const percent = Math.max(0, Math.min(100, Math.floor(event.loaded / event.total * 100)));
+            uploadProgressFill.classList.remove('is-indeterminate');
+            uploadProgressFill.style.width = percent + '%';
+            uploadProgressBar.setAttribute('aria-valuenow', String(percent));
+            uploadProgressBar.setAttribute('aria-valuetext', 'Upload ' + percent + ' percent complete');
+
+            const now = Date.now();
+            if (now - lastUploadAnnouncement >= 500 || percent === 100) {
+                const loaded = Math.min(event.loaded, selectedFile.size);
+                uploadProgressText.textContent = 'Uploading ' + formatFileSize(loaded) + ' of ' +
+                    formatFileSize(selectedFile.size) + ' (' + percent + '%)';
+                lastUploadAnnouncement = now;
+            }
+        }
+
+        function finishUploadProgress() {
+            uploadProgressFill.classList.remove('is-indeterminate');
+            uploadProgressFill.style.width = '100%';
+            uploadProgressBar.setAttribute('aria-valuenow', '100');
+            uploadProgressBar.setAttribute('aria-valuetext', 'Upload complete');
+            uploadProgressText.textContent = 'Upload complete. Preparing your conversion...';
+        }
+
+        function hideUploadOverlay() {
+            loadingOverlay.classList.remove('show');
+            loadingOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        function uploadErrorMessage(status) {
+            if (status === 413) return 'This video exceeds the 2 GB upload limit. Choose a smaller file.';
+            if (status === 400) return 'The upload was not accepted. Check that the selected file is a supported video under 2 GB.';
+            if (status === 404) return 'The upload service is unavailable. Reload the page and try again.';
+            return 'The video could not be uploaded. Check the file and try again.';
+        }
+
+        function uploadFile() {
             const formData = new FormData();
             formData.append('videoFile', selectedFile);
             formData.append('targetFormat', targetFormat.value);
             
             loadingOverlay.classList.add('show');
+            loadingOverlay.setAttribute('aria-hidden', 'false');
+            resetUploadProgress();
             
-            try {
-                const response = await fetch('${pageContext.request.contextPath}/upload', { method: 'POST', body: formData });
-                loadingOverlay.classList.remove('show');
-                if (response.ok) {
+            const request = new XMLHttpRequest();
+            request.upload.addEventListener('progress', updateUploadProgress);
+            request.upload.addEventListener('load', finishUploadProgress);
+            request.addEventListener('load', function () {
+                hideUploadOverlay();
+                if (request.status >= 200 && request.status < 300) {
                     startConversion();
-                } else {
-                    showError('Upload failed. Please try again.');
+                    return;
                 }
+                showError(uploadErrorMessage(request.status));
+            });
+            request.addEventListener('error', function () {
+                hideUploadOverlay();
+                showError('The upload could not reach the server. Check your connection and try again.');
+            });
+            request.addEventListener('abort', function () {
+                hideUploadOverlay();
+                showError('The upload was cancelled. Select the video again to retry.');
+            });
+
+            try {
+                request.open('POST', '${pageContext.request.contextPath}/upload');
+                request.send(formData);
             } catch (err) {
-                loadingOverlay.classList.remove('show');
-                showError('Upload failed: ' + err.message);
+                hideUploadOverlay();
+                showError('The upload could not be started. Check the file and try again.');
             }
         }
         
-        function startConversion() {
-            // Clear any existing intervals
-            if (progressInterval) clearInterval(progressInterval);
+        function stopConversionTimers() {
             if (elapsedInterval) clearInterval(elapsedInterval);
             if (pollInterval) clearInterval(pollInterval);
+            elapsedInterval = null;
+            pollInterval = null;
+        }
+
+        function failConversion(message) {
+            stopConversionTimers();
+            conversionSection.style.display = 'none';
+            convertBtn.disabled = false;
+            showError(message);
+        }
+
+        function finishConversion() {
+            stopConversionTimers();
+            latestProgressPercent = 100;
+            progressFill.style.width = '100%';
+            progressFill.textContent = '100%';
+            progressFill.classList.remove('is-indeterminate');
+            progressFill.parentElement.setAttribute('aria-valuenow', '100');
+            progressFill.parentElement.removeAttribute('aria-valuetext');
+            progressText.textContent = 'Conversion completed successfully.';
+            conversionSection.style.display = 'none';
+            successSection.style.display = 'block';
+            showToast('Video conversion completed successfully.');
+        }
+
+        function startConversion() {
+            stopConversionTimers();
             
             conversionSection.style.display = 'block';
             successSection.style.display = 'none';
+            convertBtn.disabled = true;
+            progressFill.classList.add('is-indeterminate');
+            progressFill.style.width = '';
+            progressFill.textContent = '';
+            progressFill.parentElement.removeAttribute('aria-valuenow');
+            progressFill.parentElement.setAttribute('aria-valuetext', 'Conversion in progress');
+            progressText.textContent = 'Converting your video...';
             startTime = Date.now();
+            latestProgressPercent = 0;
+            timeElapsed.textContent = 'Elapsed: 00:00';
             elapsedInterval = setInterval(updateElapsedTime, 1000);
             
-            // Animated progress
-            let progress = 0;
-            progressInterval = setInterval(() => {
-                if (progress < 90) {
-                    progress += Math.random() * 5;
-                    if (progress > 90) progress = 90;
-                    progressFill.style.width = progress + '%';
-                    progressFill.textContent = Math.floor(progress) + '%';
-                    if (progress < 25) progressText.textContent = 'Analyzing video file...';
-                    else if (progress < 50) progressText.textContent = 'Converting video format...';
-                    else if (progress < 75) progressText.textContent = 'Optimizing output quality...';
-                    else progressText.textContent = 'Finalizing conversion...';
-                }
-            }, 800);
-            
-            // Make POST request to START the conversion
             fetch('${pageContext.request.contextPath}/convert', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
             })
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) throw new Error('Conversion could not be started.');
+                return res.json();
+            })
             .then(data => {
-                console.log("Conversion started:", data);
-                
                 if (data.started === true) {
-                    // Poll for completion
+                    let consecutivePollFailures = 0;
                     pollInterval = setInterval(async () => {
                         try {
                             const response = await fetch('${pageContext.request.contextPath}/convert', {
                                 cache: 'no-store',
                                 headers: { 'Cache-Control': 'no-cache' }
                             });
+                            if (!response.ok) throw new Error('Status check failed.');
                             const pollData = await response.json();
-                            console.log("Poll response:", pollData);
+                            consecutivePollFailures = 0;
+                            updateConversionProgress(pollData);
                             
                             if (pollData.status === 'completed' || pollData.success === true) {
-                                clearInterval(progressInterval);
-                                clearInterval(pollInterval);
-                                progressFill.style.width = '100%';
-                                progressFill.textContent = '100%';
-                                progressText.textContent = 'Conversion completed!';
-                                conversionSection.style.display = 'none';
-                                successSection.style.display = 'block';
-                                if (elapsedInterval) clearInterval(elapsedInterval);
-                                showToast('✓ Conversion completed successfully');
+                                finishConversion();
                             } else if (pollData.status === 'failed') {
-                                clearInterval(progressInterval);
-                                clearInterval(pollInterval);
-                                showError('Conversion failed. Refresh your page or try a new Video.');
+                                failConversion('The video could not be converted. Try again or choose a different output format.');
                             }
                         } catch (err) {
-                            console.error('Poll error:', err);
+                            consecutivePollFailures++;
+                            if (consecutivePollFailures >= 3) {
+                                failConversion('The connection was lost while checking conversion status. Please try again.');
+                            }
                         }
                     }, 2000);
+                } else if (data.success === true) {
+                    finishConversion();
                 } else {
-                    showError('Failed to start conversion');
+                    failConversion('The conversion could not be started. Please try again.');
                 }
             })
-            .catch(err => {
-                clearInterval(progressInterval);
-                console.error('Start conversion error:', err);
-                showError('Failed to start conversion: ' + err.message);
+            .catch(() => {
+                failConversion('The conversion could not be started. Check your connection and try again.');
             });
-            
-            // Safety timeout - 35 seconds
-            setTimeout(() => {
-                if (progressInterval) clearInterval(progressInterval);
-                if (pollInterval) clearInterval(pollInterval);
-                if (successSection.style.display !== 'block') {
-                    showError('Conversion timed out. Refresh your page or try a new video');
-                }
-            }, 35000);
         }
         
         convertBtn.addEventListener('click', function() {

@@ -24,6 +24,7 @@ public class DownloadServlet extends HttpServlet {
         File convertedFile = (File) session.getAttribute("convertedFile");
         String targetFormat = (String) session.getAttribute("targetFormat");
         String originalFileName = (String) session.getAttribute("inputFileName");
+        boolean preview = "1".equals(request.getParameter("preview"));
         
         System.out.println("=== DownloadServlet doGet STARTED ===");
         System.out.println("Converted file: " + convertedFile);
@@ -64,14 +65,17 @@ public class DownloadServlet extends HttpServlet {
             
             System.out.println("File download completed successfully");
             
-            // IMPORTANT: Clear conversion-related session attributes after download
-            session.removeAttribute("conversionStatus");
-            session.removeAttribute("conversionProgress");
-            session.removeAttribute("conversionSuccess");
-            session.removeAttribute("convertedFile");
-            session.removeAttribute("convertedFileSize");
-            session.removeAttribute("convertedFileName");
-            session.removeAttribute("conversionComplete");
+            if (!preview) {
+                session.removeAttribute("conversionStatus");
+                session.removeAttribute("conversionProgress");
+                session.removeAttribute("conversionProcessedSeconds");
+                session.removeAttribute("conversionDurationSeconds");
+                session.removeAttribute("conversionSuccess");
+                session.removeAttribute("convertedFile");
+                session.removeAttribute("convertedFileSize");
+                session.removeAttribute("convertedFileName");
+                session.removeAttribute("conversionComplete");
+            }
             
             System.out.println("Session cleared after download");
             

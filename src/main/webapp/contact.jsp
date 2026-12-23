@@ -1,19 +1,37 @@
+<!DOCTYPE html>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<nav style="background: rgba(255,255,255,0.95); box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000;">
-    <div style="max-width: 1200px; margin: 0 auto; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 1.8rem;">🎥</span>
-            <a href="${pageContext.request.contextPath}/" style="text-decoration: none;">
-                <span style="font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
-                    Video Converter
-                </span>
-            </a>
-        </div>
-        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-            <a href="${pageContext.request.contextPath}/" style="text-decoration: none; color: #666; transition: color 0.3s;" onmouseover="this.style.color='#667eea'" onmouseout="this.style.color='#666'">Home</a>
-            <a href="${pageContext.request.contextPath}/about" style="text-decoration: none; color: #666; transition: color 0.3s;" onmouseover="this.style.color='#667eea'" onmouseout="this.style.color='#666'">About</a>
-            <a href="${pageContext.request.contextPath}/faq" style="text-decoration: none; color: #666; transition: color 0.3s;" onmouseover="this.style.color='#667eea'" onmouseout="this.style.color='#666'">FAQ</a>
-            <a href="${pageContext.request.contextPath}/contact" style="text-decoration: none; color: #666; transition: color 0.3s;" onmouseover="this.style.color='#667eea'" onmouseout="this.style.color='#666'">Contact</a>
-        </div>
-    </div>
-</nav>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact and Support - Video Converter</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/site.css">
+</head>
+<body>
+    <jsp:include page="header.jsp" />
+
+    <main class="contact-page">
+        <article class="contact-card">
+            <h1>Contact and support</h1>
+            <p>Need help using the converter? The guidance below can help you resolve common issues and reach the right contact for policy questions.</p>
+
+            <section>
+                <h2>Help with a conversion</h2>
+                <ul>
+                    <li>Check the <a href="${pageContext.request.contextPath}/faq">frequently asked questions</a> for supported formats and upload limits.</li>
+                    <li>Use a supported video file and choose one of the output formats offered on the home page.</li>
+                    <li>If a conversion fails, try a shorter video or a different output format. Do not send private video files when requesting help.</li>
+                </ul>
+                <p><a href="${pageContext.request.contextPath}/" class="contact-home-link">Return to the converter</a></p>
+            </section>
+
+            <section>
+                <h2>Privacy and legal questions</h2>
+                <p>For privacy questions, email <a href="mailto:privacy@videoconverter.com">privacy@videoconverter.com</a>. For terms-of-service questions, email <a href="mailto:legal@videoconverter.com">legal@videoconverter.com</a>.</p>
+            </section>
+        </article>
+    </main>
+
+    <jsp:include page="footer.jsp" />
+</body>
+</html>

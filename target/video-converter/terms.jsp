@@ -86,6 +86,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/site.css">
 </head>
 <body>
     <jsp:include page="header.jsp" />

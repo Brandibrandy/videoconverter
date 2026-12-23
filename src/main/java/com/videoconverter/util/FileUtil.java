@@ -83,12 +83,17 @@ public class FileUtil {
         return mimeTypes.getOrDefault(format.toLowerCase(), "application/octet-stream");
     }
     
-    public static void cleanupSessionFiles(String sessionId) {
+    public static boolean cleanupSessionFiles(String sessionId) {
         File sessionDir = new File(BASE_TEMP_DIR + "/" + sessionId);
-        if (sessionDir.exists()) {
-            deleteDirectory(sessionDir);
-            System.out.println("Cleaned up session directory: " + sessionDir.getAbsolutePath());
+        if (!sessionDir.exists()) {
+            return true;
         }
+        if (deleteDirectory(sessionDir)) {
+            System.out.println("Cleaned up session directory: " + sessionDir.getAbsolutePath());
+            return true;
+        }
+        System.err.println("Could not completely clean session directory: " + sessionDir.getAbsolutePath());
+        return false;
     }
     
     public static void cleanupOldFiles(String currentSessionId) {
@@ -137,18 +142,21 @@ public class FileUtil {
         }
     }
     
-    private static void deleteDirectory(File directory) {
+    private static boolean deleteDirectory(File directory) {
         File[] files = directory.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                if (file.isDirectory()) {
-                    deleteDirectory(file);
-                } else {
-                    file.delete();
-                }
+        if (files == null) {
+            return !directory.exists();
+        }
+
+        boolean deleted = true;
+        for (File file : files) {
+            boolean itemDeleted = file.isDirectory() ? deleteDirectory(file) : file.delete() || !file.exists();
+            if (!itemDeleted) {
+                deleted = false;
             }
         }
-        directory.delete();
+        boolean directoryDeleted = directory.delete() || !directory.exists();
+        return deleted && directoryDeleted;
     }
     
     public static long getFileSizeInMB(long bytes) {

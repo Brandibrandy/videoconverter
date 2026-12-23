@@ -86,6 +86,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/site.css">
 </head>
 <body>
     <jsp:include page="header.jsp" />
@@ -97,44 +98,40 @@
             
             <div class="section">
                 <h2>1. Information We Collect</h2>
-                <p>We do not collect or store any personal information. The only data processed is the video file you upload, which is:</p>
+                <p>To provide conversions, the application processes the video you upload and maintains session data needed to associate the upload with its conversion. Files are stored temporarily in a per-session directory on the server.</p>
                 <ul>
-                    <li>Temporarily stored for conversion processing</li>
-                    <li>Automatically deleted after 1 hour or after download</li>
-                    <li>Never shared with third parties</li>
+                    <li>Use “Clear &amp; Start Over” to remove files for the current session.</li>
+                    <li>A cleanup routine removes files older than one hour during later upload activity; this is not a scheduled deletion service.</li>
+                    <li>Downloading a converted file does not itself remove the stored file from the temporary directory.</li>
                 </ul>
             </div>
             
             <div class="section">
                 <h2>2. How We Use Your Data</h2>
-                <p>Your uploaded video is used solely for the purpose of converting it to your requested format. We do not:</p>
+                <p>The uploaded video is used by the application to perform the requested conversion. Do not upload sensitive content unless you are comfortable processing it on this server.</p>
                 <ul>
-                    <li>Analyze or inspect video content</li>
-                    <li>Store videos permanently</li>
-                    <li>Share videos with any third party</li>
-                    <li>Use videos for any other purpose</li>
+                    <li>Files are kept in temporary server-side storage associated with your session.</li>
+                    <li>The application does not require an account or a database.</li>
                 </ul>
             </div>
             
             <div class="section">
                 <h2>3. Data Security</h2>
-                <p>We implement reasonable security measures to protect your files during the conversion process:</p>
+                <p>Files are handled by the web application and FFmpeg on the server. Review your deployment's access controls and server logging configuration before using this service with private material.</p>
                 <ul>
-                    <li>Files are stored with random, unguessable names</li>
-                    <li>Automatic deletion after 1 hour</li>
-                    <li>No permanent storage or backups</li>
-                    <li>Secure server environment</li>
+                    <li>Files are stored under a per-session directory using generated filenames.</li>
+                    <li>Use the clear action to remove files belonging to your current session.</li>
                 </ul>
             </div>
             
             <div class="section">
                 <h2>4. Cookies</h2>
-                <p>Our website uses session cookies only for functionality (to track your upload and conversion). These are temporary and deleted when you close your browser. We do not use tracking or analytics cookies.</p>
+                <p>The application uses a Tomcat session cookie to associate your current upload and conversion with your browser session. The server session timeout is set to 30 minutes; browser handling of session cookies can vary.</p>
             </div>
             
             <div class="section">
                 <h2>5. Third-Party Services</h2>
-                <p>We do not use any third-party analytics, advertising, or tracking services. Your interaction with our site remains completely private.</p>
+                <p>The application source does not include analytics or advertising integrations. Your hosting provider may have separate access logging or data-handling practices; review the policies for your deployment.</p>
             </div>
             
             <div class="section">

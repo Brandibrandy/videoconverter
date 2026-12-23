@@ -1,9 +1,12 @@
 <!DOCTYPE html>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.io.File" %>
+<%@ page import="com.videoconverter.util.FileUtil" %>
 <%
     String conversionStatus = (String) session.getAttribute("conversionStatus");
     File convertedFile = (File) session.getAttribute("convertedFile");
+    String outputFormat = (String) session.getAttribute("targetFormat");
+    String outputMimeType = outputFormat == null ? "application/octet-stream" : FileUtil.getMimeType(outputFormat);
     
     System.out.println("=== download.jsp loaded ===");
     System.out.println("Conversion status: " + conversionStatus);
@@ -184,13 +187,14 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/site.css">
 </head>
 <body>
     <jsp:include page="header.jsp" />
     
     <div class="container">
         <div class="success-card">
-            <div class="success-icon">✅</div>
+            <div class="success-icon"><svg class="icon icon-large" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#check-circle"></use></svg></div>
             <h2>Conversion Complete!</h2>
             <p class="subtitle">Your video has been successfully converted</p>
             
@@ -212,23 +216,40 @@
             </div>
             
             <div class="video-preview">
+                <% if ("gif".equalsIgnoreCase(outputFormat)) { %>
+                <img src="${pageContext.request.contextPath}/download?preview=1" alt="Preview of the converted animated GIF">
+                <% } else { %>
                 <video controls>
-                    <source src="${pageContext.request.contextPath}/download" type="video/mp4">
+                    <source src="${pageContext.request.contextPath}/download?preview=1" type="<%= outputMimeType %>">
                     Your browser does not support the video tag.
                 </video>
+                <% } %>
             </div>
             
             <div class="button-group">
-                <a href="${pageContext.request.contextPath}/download" class="btn btn-download">⬇️ Download Video</a>
-                <a href="${pageContext.request.contextPath}/" class="btn btn-new">🔄 Convert Another</a>
+                <a href="${pageContext.request.contextPath}/download" class="btn btn-download"><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#download"></use></svg> Download Video</a>
+                <button type="button" class="btn btn-new" onclick="clearAndStartAnother()"><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#refresh"></use></svg> Convert Another</button>
             </div>
             
             <div class="info-note">
-                💡 The converted file will be automatically deleted after 1 hour for security and storage management.
+                Files are stored temporarily in this session. Use “Convert Another” to clear the session files.
             </div>
         </div>
     </div>
     
     <jsp:include page="footer.jsp" />
+    <script>
+        async function clearAndStartAnother() {
+            try {
+                const response = await fetch('${pageContext.request.contextPath}/clear', { method: 'POST' });
+                if (!response.ok) throw new Error('Session could not be cleared.');
+                window.location.href = '${pageContext.request.contextPath}/';
+            } catch (error) {
+                if (window.showAppNotification) {
+                    window.showAppNotification('We could not clear this session. Please try again.', 'error');
+                }
+            }
+        }
+    </script>
 </body>
 </html>

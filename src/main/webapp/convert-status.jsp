@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%
-    Boolean uploadSuccess = (Boolean) session.getAttribute("uploadSuccess");
-    if (uploadSuccess == null || !uploadSuccess) {
+    java.io.File inputFile = (java.io.File) session.getAttribute("inputFile");
+    String targetFormat = (String) session.getAttribute("targetFormat");
+    if (inputFile == null || !inputFile.exists() || targetFormat == null) {
         response.sendRedirect(request.getContextPath() + "/");
         return;
     }
@@ -304,19 +305,20 @@
             .btn { width: 100%; }
         }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/site.css">
 </head>
 <body>
     <jsp:include page="header.jsp" />
     
     <div class="container">
         <div class="conversion-card">
-            <div class="status-icon" id="statusIcon">🔄</div>
+            <div class="status-icon" id="statusIcon" aria-hidden="true"><svg class="icon icon-large" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#refresh"></use></svg></div>
             <h2 id="titleText">Converting Your Video</h2>
             
             <div class="file-details">
-                <p><strong>📹 File:</strong> ${sessionScope.inputFileName}</p>
-                <p><strong>🔄 From:</strong> ${sessionScope.originalFormat} → <strong>To:</strong> ${sessionScope.targetFormat}</p>
-                <p><strong>💾 Size:</strong> 
+                <p><strong>File:</strong> ${sessionScope.inputFileName}</p>
+                <p><strong>From:</strong> ${sessionScope.originalFormat} → <strong>To:</strong> ${sessionScope.targetFormat}</p>
+                <p><strong>Size:</strong>
                     <% 
                         Long fileSize = (Long) session.getAttribute("fileSize");
                         if (fileSize != null) {
@@ -327,11 +329,11 @@
             </div>
             
             <div class="progress-container">
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill">0%</div>
+                <div class="progress-bar" role="progressbar" aria-label="Video conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Waiting for conversion progress">
+                    <div class="progress-fill is-indeterminate" id="progressFill"></div>
                 </div>
-                <div class="progress-text" id="progressText">Starting conversion...</div>
-                <div class="time-elapsed" id="timeElapsed">Elapsed: 0s</div>
+                <div class="progress-text" id="progressText" role="status" aria-live="polite">Preparing your conversion...</div>
+                <div class="time-elapsed" id="timeElapsed">Elapsed: 00:00</div>
             </div>
             
             <div class="spinner-container" id="spinnerContainer">
@@ -339,152 +341,192 @@
                 <div class="spinner-inner"></div>
             </div>
             
-            <div class="message" id="messageBox">
-                <span>⏳</span> Processing your video
+            <div class="message" id="messageBox" role="status" aria-live="polite">
+                <span class="status-inline-icon" aria-hidden="true"><svg class="icon" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#refresh"></use></svg></span> Processing your video
                 <div class="loading-dots">
                     <span>.</span><span>.</span><span>.</span>
                 </div>
             </div>
             
-            <div class="success-message" id="successMessage">
-                ✅ Conversion completed successfully!
+            <div class="success-message" id="successMessage" role="status" aria-live="polite">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#check-circle"></use></svg> Conversion completed successfully!
             </div>
             
             <div class="button-group">
-                <a href="#" id="downloadBtn" class="btn btn-download" onclick="downloadFile(); return false;">⬇️ Download Converted Video</a>
-                <a href="${pageContext.request.contextPath}/" class="btn btn-new">🔄 Convert Another Video</a>
-                <button onclick="clearAndReset()" class="btn btn-clear">🗑️ Clear & Start Over</button>
+                <a href="#" id="downloadBtn" class="btn btn-download" onclick="downloadFile(); return false;"><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#download"></use></svg> Download Converted Video</a>
+                <a href="${pageContext.request.contextPath}/" class="btn btn-new"><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#refresh"></use></svg> Convert Another Video</a>
+                <button type="button" onclick="clearAndReset()" class="btn btn-clear"><svg class="icon" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#trash"></use></svg> Clear &amp; Start Over</button>
             </div>
-            
-            <form id="conversionForm" action="${pageContext.request.contextPath}/convert" method="post" class="hidden-form"></form>
         </div>
     </div>
     
     <jsp:include page="footer.jsp" />
     
-   <script>
-console.log("=== convert-status.jsp loaded ===");
+    <script>
+        let conversionFinished = false;
+        let pollFailures = 0;
+        let elapsedInterval;
+        let pollTimeout;
+        let latestProgressPercent = 0;
+        const startedAt = Date.now();
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const statusIcon = document.getElementById('statusIcon');
+        const titleText = document.getElementById('titleText');
+        const timeElapsed = document.getElementById('timeElapsed');
+        const messageBox = document.getElementById('messageBox');
+        const spinnerContainer = document.getElementById('spinnerContainer');
+        const successMessage = document.getElementById('successMessage');
+        const downloadBtn = document.getElementById('downloadBtn');
 
-// Auto-submit the form to start conversion
-setTimeout(function() {
-    console.log("Submitting conversion form...");
-    document.getElementById('conversionForm').submit();
-}, 100);
-
-var conversionCompleted = false;
-var startTime = Date.now();
-var elapsedInterval;
-
-var progressFill = document.getElementById('progressFill');
-var progressText = document.getElementById('progressText');
-var statusIcon = document.getElementById('statusIcon');
-var titleText = document.getElementById('titleText');
-var timeElapsed = document.getElementById('timeElapsed');
-var messageBox = document.getElementById('messageBox');
-var spinnerContainer = document.getElementById('spinnerContainer');
-var successMessage = document.getElementById('successMessage');
-var downloadBtn = document.getElementById('downloadBtn');
-
-// Update elapsed time
-function updateElapsedTime() {
-    if (conversionCompleted) return;
-    var elapsed = Math.floor((Date.now() - startTime) / 1000);
-    var minutes = Math.floor(elapsed / 60);
-    var seconds = elapsed % 60;
-    if (minutes > 0) {
-        timeElapsed.textContent = "Elapsed: " + minutes + "m " + seconds + "s";
-    } else {
-        timeElapsed.textContent = "Elapsed: " + seconds + "s";
-    }
-}
-
-elapsedInterval = setInterval(updateElapsedTime, 1000);
-
-// Show download button
-function showDownloadButton() {
-    if (conversionCompleted) return;
-    conversionCompleted = true;
-    
-    clearInterval(elapsedInterval);
-    
-    console.log("Conversion completed! Showing download button...");
-    
-    statusIcon.innerHTML = '✅';
-    titleText.textContent = 'Conversion Complete!';
-    titleText.style.color = '#4caf50';
-    progressFill.style.width = '100%';
-    progressFill.textContent = '100%';
-    progressText.textContent = 'Conversion completed successfully!';
-    spinnerContainer.style.display = 'none';
-    messageBox.style.display = 'none';
-    successMessage.style.display = 'block';
-    downloadBtn.style.display = 'inline-block';
-    
-    setTimeout(function() {
-        downloadBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 500);
-}
-
-function showFailed() {
-    if (conversionCompleted) return;
-    conversionCompleted = true;
-    
-    clearInterval(elapsedInterval);
-    
-    statusIcon.innerHTML = '❌';
-    titleText.textContent = 'Conversion Failed';
-    titleText.style.color = '#c33';
-    progressText.textContent = 'Conversion failed. Please try again.';
-    messageBox.innerHTML = '<span>❌</span> Conversion failed. Please try again.';
-    messageBox.style.background = '#fee';
-    messageBox.style.color = '#c33';
-    spinnerContainer.style.display = 'none';
-    
-    setTimeout(function() {
-        window.location.href = '${pageContext.request.contextPath}/error.jsp';
-    }, 2000);
-}
-
-// Make ONE request that waits for completion
-function waitForCompletion() {
-    console.log("Waiting for conversion to complete...");
-    
-    fetch('${pageContext.request.contextPath}/convert', {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache' }
-    })
-    .then(function(res) {
-        return res.json();
-    })
-    .then(function(data) {
-        console.log("Response received:", data);
-        
-        if (data.success === true) {
-            showDownloadButton();
-        } else {
-            showFailed();
+        function updateElapsedTime() {
+            if (conversionFinished) return;
+            const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+            let label = 'Elapsed: ' + formatMediaTime(elapsed);
+            if (latestProgressPercent >= 2 && elapsed >= 5) {
+                const remaining = Math.ceil(elapsed * (100 - latestProgressPercent) / latestProgressPercent);
+                label += ' · About ' + formatMediaTime(remaining) + ' remaining';
+            }
+            timeElapsed.textContent = label;
         }
-    })
-    .catch(function(err) {
-        console.log("Error:", err);
-        showFailed();
-    });
-}
 
-// Start waiting for completion
-waitForCompletion();
+        function formatMediaTime(seconds) {
+            const totalSeconds = Math.max(0, Math.floor(seconds));
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const remainingSeconds = totalSeconds % 60;
+            const padded = value => String(value).padStart(2, '0');
+            return hours > 0
+                ? hours + ':' + padded(minutes) + ':' + padded(remainingSeconds)
+                : padded(minutes) + ':' + padded(remainingSeconds);
+        }
 
-// Download function
-function downloadFile() {
-    window.location.href = '${pageContext.request.contextPath}/download';
-}
+        function updateConversionProgress(data) {
+            const processedSeconds = Number(data.processedSeconds);
+            const durationSeconds = Number(data.durationSeconds);
+            if (!Number.isFinite(processedSeconds) || processedSeconds <= 0) return;
 
-// Clear and reset function
-function clearAndReset() {
-    fetch('${pageContext.request.contextPath}/clear', { method: 'POST' })
-        .then(function() { window.location.href = '${pageContext.request.contextPath}/'; })
-        .catch(function() { window.location.href = '${pageContext.request.contextPath}/'; });
-}
-</script>
+            if (Number.isFinite(durationSeconds) && durationSeconds > 0) {
+                const reportedProgress = Math.max(0, Math.min(99, Math.floor(Number(data.progress) || 0)));
+                latestProgressPercent = Math.max(latestProgressPercent, reportedProgress);
+                progressFill.classList.remove('is-indeterminate');
+                progressFill.style.width = latestProgressPercent + '%';
+                progressFill.textContent = '';
+                progressFill.parentElement.setAttribute('aria-valuenow', String(latestProgressPercent));
+                progressFill.parentElement.setAttribute('aria-valuetext', latestProgressPercent + '% complete');
+                progressText.textContent = latestProgressPercent + '% complete · ' +
+                    formatMediaTime(processedSeconds) + ' / ' + formatMediaTime(durationSeconds) + ' of video';
+            } else {
+                progressText.textContent = 'Processed ' + formatMediaTime(processedSeconds) + ' of video';
+            }
+        }
+
+        function finishConversion() {
+            if (conversionFinished) return;
+            conversionFinished = true;
+            latestProgressPercent = 100;
+            clearInterval(elapsedInterval);
+            clearTimeout(pollTimeout);
+            statusIcon.innerHTML = '<svg class="icon icon-large" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#check-circle"></use></svg>';
+            titleText.textContent = 'Conversion complete!';
+            titleText.style.color = '#17603d';
+            progressFill.style.width = '100%';
+            progressFill.textContent = '100%';
+            progressFill.parentElement.setAttribute('aria-valuenow', '100');
+            progressFill.parentElement.removeAttribute('aria-valuetext');
+            progressFill.classList.remove('is-indeterminate');
+            progressText.textContent = 'Conversion completed successfully.';
+            spinnerContainer.style.display = 'none';
+            messageBox.style.display = 'none';
+            successMessage.style.display = 'block';
+            downloadBtn.style.display = 'inline-block';
+            if (window.showAppNotification) window.showAppNotification('Video conversion completed successfully.', 'success');
+        }
+
+        function failConversion(message) {
+            if (conversionFinished) return;
+            conversionFinished = true;
+            clearInterval(elapsedInterval);
+            clearTimeout(pollTimeout);
+            statusIcon.innerHTML = '<svg class="icon icon-large" aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/icons.svg#alert"></use></svg>';
+            titleText.textContent = 'Conversion could not finish';
+            titleText.style.color = '#8d2925';
+            progressText.textContent = message;
+            messageBox.textContent = message;
+            messageBox.setAttribute('role', 'alert');
+            messageBox.setAttribute('aria-live', 'assertive');
+            messageBox.style.color = '#8d1d1d';
+            messageBox.style.background = '#fff0ef';
+            spinnerContainer.style.display = 'none';
+            if (window.showAppNotification) window.showAppNotification(message, 'error');
+        }
+
+        async function pollConversion() {
+            if (conversionFinished) return;
+            try {
+                const response = await fetch('${pageContext.request.contextPath}/convert', {
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache' }
+                });
+                if (!response.ok) throw new Error('Status unavailable');
+                const data = await response.json();
+                pollFailures = 0;
+                updateConversionProgress(data);
+                if (data.status === 'completed' || data.success === true) {
+                    finishConversion();
+                } else if (data.status === 'failed') {
+                    failConversion('The video could not be converted. Try again or choose a different output format.');
+                } else {
+                    pollTimeout = setTimeout(pollConversion, 1200);
+                }
+            } catch (error) {
+                pollFailures++;
+                if (pollFailures >= 3) {
+                    failConversion('We could not check the conversion status. Check your connection and try again.');
+                } else {
+                    pollTimeout = setTimeout(pollConversion, 1000);
+                }
+            }
+        }
+
+        async function startConversion() {
+            try {
+                const response = await fetch('${pageContext.request.contextPath}/convert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                });
+                if (!response.ok) throw new Error('Conversion unavailable');
+                const data = await response.json();
+                if (data.started === true) {
+                    pollConversion();
+                } else if (data.success === true) {
+                    finishConversion();
+                } else {
+                    failConversion('The conversion could not be started. Please try again.');
+                }
+            } catch (error) {
+                failConversion('The conversion could not be started. Check your connection and try again.');
+            }
+        }
+
+        function downloadFile() {
+            window.location.href = '${pageContext.request.contextPath}/download';
+        }
+
+        async function clearAndReset() {
+            try {
+                const response = await fetch('${pageContext.request.contextPath}/clear', { method: 'POST' });
+                if (!response.ok) throw new Error('Session could not be cleared.');
+                window.location.href = '${pageContext.request.contextPath}/';
+            } catch (error) {
+                if (window.showAppNotification) {
+                    window.showAppNotification('We could not clear this session. Please try again.', 'error');
+                }
+            }
+        }
+
+        elapsedInterval = setInterval(updateElapsedTime, 1000);
+        startConversion();
+    </script>
 </body>
 </html>
